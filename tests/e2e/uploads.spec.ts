@@ -1,7 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { zip } from '../unit/zip';
-import { signInAs } from './people';
+import { signInAs, sql } from './people';
 
 const block = (page: Page) => page.route('https://tile.openstreetmap.org/**', (r) => r.abort());
 test.beforeEach(({ page }) => block(page));
@@ -50,6 +51,25 @@ test('upload, review, publish, download, report and remove', async ({ page, brow
   const shown = list.find((p: { id: string }) => p.id === mine.id);
   expect(shown).toMatchObject({ title, builder: builder.name, mine: false });
   expect(shown.status).toBeUndefined();
+  const guest = await visitor.newPage();
+  await block(guest);
+  await guest.goto('/projects');
+  await expect(guest.getByRole('link', { name: `Open ${title}` })).toBeVisible();
+  await guest.goto('/place?name=Central+Park&lat=40.7829&lng=-73.9654');
+  await expect(guest.getByRole('heading', { name: 'Built here' })).toBeVisible();
+  await guest.getByRole('link', { name: `Open ${title}` }).click();
+  await expect(guest.getByRole('heading', { level: 1, name: title })).toBeVisible();
+  const [saved] = await Promise.all([guest.waitForEvent('download'), guest.getByRole('link', { name: /Download the world/ }).click()]);
+  expect(saved.suggestedFilename()).toBe('park.zip');
+  await guest.getByRole('button', { name: /^Like/ }).click();
+  await expect(guest).toHaveURL('/join');
+
+  const like = desk.getByRole('button', { name: /^Like/ });
+  await desk.goto(`/project/${mine.id}`);
+  await like.click();
+  await expect(like).toHaveAttribute('aria-pressed', 'true');
+  await desk.reload();
+  await expect(like).toHaveAttribute('aria-label', `Like ${title}, 1 so far`);
   const picture = await visitor.request.get(shown.images[0]);
   expect(picture.headers()['content-type']).toBe('image/jpeg');
   expect((await picture.body()).includes('SECRET')).toBe(false);
@@ -58,8 +78,12 @@ test('upload, review, publish, download, report and remove', async ({ page, brow
   expect(file.headers()['content-type']).toBe('application/octet-stream');
   expect([...(await file.body()).subarray(0, 2)]).toEqual([0x50, 0x4b]);
 
-  expect((await visitor.request.post(`/api/projects/${mine.id}/report`, { headers: { origin: baseURL! }, data: { reason: 'copyright', note: 'This is mine.' } })).status()).toBe(201);
-  await desk.reload();
+  await guest.goto(`/project/${mine.id}`);
+  await guest.getByRole('button', { name: 'Report this project' }).click();
+  await guest.getByLabel('What is wrong?').selectOption('copyright');
+  await guest.getByRole('button', { name: 'Send report' }).click();
+  await expect(guest.getByText('Thank you. A person will look at it.')).toBeVisible();
+  await desk.goto('/review');
   await desk.locator('.review .panel', { hasText: 'Report: copyright' }).filter({ hasText: title }).getByRole('button', { name: 'Remove the project' }).click();
   await expect.poll(async () => (await visitor.request.get(`/api/projects/${mine.id}`)).status()).toBe(404);
   expect((await visitor.request.get(shown.world.url)).status()).toBe(404);
@@ -120,4 +144,31 @@ test('deleting an account takes its places along', async ({ page, browser, baseU
   const [p] = (await (await page.request.get('/api/me/projects')).json()).projects;
   await page.request.delete('/api/me', { headers: { origin: baseURL! } });
   expect((await (await browser.newContext({ baseURL })).request.get(`/api/projects/${p.id}`)).status()).toBe(404);
+});
+
+test('the area search is exact, also across the date line', async ({ browser, baseURL }) => {
+  const headers = { origin: baseURL! };
+  const c = await browser.newContext({ baseURL });
+  await signInAs(c, 'moderator');
+  const make = async (title: string, lng: number) => {
+    const { id } = await (await c.request.post('/api/projects', { headers, data: { title, place: title, country: 'Fiji', lat: -16.8, lng, tag: 'Nature', game: 'Luanti', scale: '', story: '' } })).json();
+    sql(`INSERT INTO images VALUES ('${randomUUID()}', '${id}', 640, 480, 9, 1)`);
+    expect((await c.request.post(`/api/projects/${id}/submit`, { headers })).status()).toBe(200);
+    return id;
+  };
+  const [near, far] = [await make('Taveuni', -179.95), await make('Nadi', 177.4)];
+  const ids = (await (await c.request.get('/api/projects?near=-16.8,179.95')).json()).projects.map((p: { id: string }) => p.id);
+  expect(ids).toContain(near);
+  expect(ids).not.toContain(far);
+  expect((await c.request.get('/api/projects?near=abc')).status()).toBe(400);
+  for (const id of [near, far]) await c.request.delete(`/api/projects/${id}`, { headers });
+});
+
+test('a builder page shows the profile and only published places', async ({ page, browser, baseURL }) => {
+  const { name } = await signInAs(page.context());
+  await page.request.put('/api/me', { headers: { origin: baseURL! }, data: { name, bio: 'Bridges and boats.', location: 'Haifa', color: '#123456' } });
+  const visitor = await (await browser.newContext({ baseURL })).newPage();
+  await visitor.goto(`/builder/${encodeURIComponent(name!)}`);
+  await expect(visitor.getByText('Bridges and boats.')).toBeVisible();
+  await expect(visitor.getByText('No places yet.')).toBeVisible();
 });
