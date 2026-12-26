@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { seedProjects } from '../../src/data/projects';
+import { seedProjects as examples, type Project } from '../../src/data/projects';
 import { isSamePlace, knownPlaces, lookAround, placeFromQuery, placePath, type PlaceResult } from '../../src/lib/geo';
+
+// The examples plus three more places, so the rules are tried on several kinds of name.
+const extra = (id: string, title: string, place: string, lat: number, lng: number): Project => ({ ...examples[0], id, title, place, lat, lng });
+const seedProjects = [...examples, extra('netanya', 'Netanya Promenade at Sunset', 'Netanya', 32.321, 34.853), extra('louise', 'Lake Louise', 'Banff, Alberta', 51.425, -116.177), extra('amsterdam', 'Amsterdam Canal Ring', 'Amsterdam', 52.367, 4.904)];
 
 const at = (name: string, lat: number, lng: number, extra: Partial<PlaceResult> = {}): PlaceResult => ({ name, displayName: name, lat, lng, ...extra });
 
@@ -38,7 +42,7 @@ describe('built or open', () => {
 describe('place links', () => {
   it('survive a round trip with awkward names', () => {
     const p = at('100% Rock & Roll / "Café"', 1.5, -2.25, { country: 'Côte d’Ivoire', osm: 'way/12', bbox: [1, 2, -3, -2] });
-    expect(placeFromQuery(placePath(p).slice('place/'.length))).toMatchObject({ ...p, displayName: p.displayName });
+    expect(placeFromQuery(placePath(p).slice('place?'.length))).toMatchObject({ ...p, displayName: p.displayName });
   });
   it.each(['', 'name=x', 'name=x&lat=&lng=', 'name=x&lat=91&lng=0', 'name=x&lat=0&lng=181', 'name=x&lat=a&lng=b', 'lat=1&lng=1'])('refuses %j', (q) => {
     expect(placeFromQuery(q)).toBeNull();
