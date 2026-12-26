@@ -13,11 +13,11 @@ export function ProjectCard({ p }: { p: Project }) {
   const to = link(`project/${encodeURIComponent(p.id)}`);
   return (
     <article className="card">
-      <a className="card-art" {...to} aria-label={`Open ${p.title}`}>
-        <ProjectImage p={p} sizes="(max-width: 700px) 92vw, 360px" />
+      <div className="card-art">
+        <a {...to} aria-label={`Open ${p.title}`}><ProjectImage p={p} sizes="(max-width: 700px) 92vw, 360px" /></a>
         <span className="tag">{p.tag}</span>
         {p.demo ? <span className="tag end">Example</span> : p.mine && <span className="tag end mine">Yours</span>}
-      </a>
+      </div>
       <div className="card-body">
         <h3><a {...to}>{p.title}</a></h3>
         <p>{p.story}</p>

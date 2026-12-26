@@ -61,6 +61,7 @@ export default function UploadPage({ profile, claim, onLocal, onPublished }: { p
       try {
         setResult(await publish(draft, shots.map((s) => s.blob), world, (done, of, what) => setStep({ done, of, what })));
         onPublished();
+        window.scrollTo({ top: 0, behavior: 'instant' });
       } catch (err) { setError(messageOf(err)); }
       setStep(null);
       return;
@@ -73,7 +74,7 @@ export default function UploadPage({ profile, claim, onLocal, onPublished }: { p
     <section className="wrap page">
       <div className="panel done-card">
         <Art name="island" small={720} large={1440} sizes="300px" alt="" className="done-art" />
-        <h1>{result.status === 'published' ? <>It’s on the <em>map.</em></> : <>Your place is <em>in review.</em></>}</h1>
+        <h1 ref={(h) => h?.focus()} tabIndex={-1}>{result.status === 'published' ? <>It’s on the <em>map.</em></> : <>Your place is <em>in review.</em></>}</h1>
         <p>{result.status === 'published' ? 'Everyone can visit it now.' : 'We look at every upload before it appears. You can follow it under your places.'}</p>
         <div className="actions"><a className="btn dark" {...link(`project/${result.id}`)}>See your place <Icon name="arrow" /></a><a className="btn light" {...link('join')}>Your places</a></div>
       </div>

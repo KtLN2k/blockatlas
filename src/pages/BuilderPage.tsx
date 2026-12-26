@@ -25,6 +25,7 @@ export default function BuilderPage({ name, profile, projects }: { name: string;
         <div><h1>{name}</h1>{about && <p className="lede">{about}</p>}<p className="hint">{[info?.location, `${list.length} ${list.length === 1 ? 'place' : 'places'}`].filter(Boolean).join(' · ')}</p></div>
         {me && <a className="btn light" {...link('join')}>Edit profile</a>}
       </div>
+      <h2 className="sr-only">Places</h2>
       {list.length ? <div className="cards">{list.map((p) => <ProjectCard key={p.id} p={p} />)}</div>
         : <div className="empty"><h2>No places yet.</h2><p>Every builder starts with one.</p>{me && <a className="btn dark" {...link('upload')}>Upload your first place <Icon name="arrow" /></a>}</div>}
     </section>

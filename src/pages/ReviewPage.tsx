@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Project } from '../data/projects';
+import Numbers from '../components/Numbers';
 import { Eyebrow, Icon } from '../components/ui';
 import { api, messageOf } from '../lib/api';
 import { useMe } from '../lib/me';
@@ -47,6 +48,7 @@ export default function ReviewPage() {
           </article>
         ))}
         {data?.pending.map((p) => <Pending key={p.id} p={p} act={act} />)}
+        {me.role === 'owner' && <Numbers />}
       </div>
     </section>
   );

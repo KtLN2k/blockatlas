@@ -1,23 +1,27 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { BRAND } from './lib/brand';
 import { go, link, parse, useLocation, type Route } from './lib/router';
 import { useProjects } from './lib/projects';
 import { loadProfile, saveProfile } from './lib/store';
 import type { PlaceResult } from './lib/geo';
 import { artUrl, Icon, Wordmark } from './components/ui';
+import ErrorBoundary from './components/ErrorBoundary';
 import Footer from './components/Footer';
+import { countPage } from './lib/pulse';
 import Home from './pages/Home';
 import Projects from './pages/Projects';
 import MapPage from './pages/MapPage';
 import PlacePage from './pages/PlacePage';
 import ProjectPage from './pages/ProjectPage';
-import BuilderPage from './pages/BuilderPage';
-import UploadPage from './pages/UploadPage';
-import JoinPage from './pages/JoinPage';
 import MyPlaces from './components/MyPlaces';
-import ReviewPage from './pages/ReviewPage';
-import { Privacy, Terms } from './pages/Legal';
 import { useMe } from './lib/me';
+
+// Pages that fewer visitors open are loaded when they are needed.
+const UploadPage = lazy(() => import('./pages/UploadPage'));
+const JoinPage = lazy(() => import('./pages/JoinPage'));
+const ReviewPage = lazy(() => import('./pages/ReviewPage'));
+const BuilderPage = lazy(() => import('./pages/BuilderPage'));
+const Legal = lazy(() => import('./pages/Legal'));
 
 const NAV = [['home', '', 'Home'], ['projects', 'projects', 'Projects'], ['map', 'map', 'Map'], ['upload', 'upload', 'Upload'], ['join', 'join', 'Join']] as const;
 
@@ -25,7 +29,7 @@ function Header({ page, name }: { page: Route['page']; name: string | null }) {
   return (
     <header className="site-header">
       <div className="wrap">
-        <a className="logo" {...link('')} aria-label={`${BRAND.name} home`}>
+        <a className="logo" {...link('')}>
           <img src={artUrl('logo')} alt="" width="36" height="36" />
           <span><Wordmark /><small>{BRAND.tagline}</small></span>
         </a>
@@ -48,18 +52,28 @@ export default function App() {
 
   useEffect(() => {
     const p = route.page === 'project' ? projects.find((x) => x.id === route.id) : undefined;
-    const title = { home: BRAND.tagline, projects: 'Projects', map: 'World map', upload: 'Upload', join: 'Join', privacy: 'Privacy', terms: 'Terms', review: 'Review', missing: 'Page not found', project: p?.title ?? 'Project', builder: route.page === 'builder' ? route.name : '', place: route.page === 'place' ? route.place.name : '' }[route.page];
+    const title = { home: BRAND.tagline, projects: 'Projects', map: 'World map', upload: 'Upload', join: 'Join', privacy: 'Privacy', terms: 'Terms', copyright: 'Copyright', review: 'Review', missing: 'Page not found', project: p?.title ?? 'Project', builder: route.page === 'builder' ? route.name : '', place: route.page === 'place' ? route.place.name : '' }[route.page];
     document.title = route.page === 'home' ? `${BRAND.name}: ${title}` : `${title} · ${BRAND.name}`;
   }, [route, projects]);
+
+  // After following a link, screen readers and the keyboard continue at the new page.
+  const main = useRef<HTMLElement>(null);
+  const first = useRef(true);
+  useEffect(() => {
+    countPage(route.page);
+    if (first.current) first.current = false;
+    else main.current?.focus({ preventScroll: true });
+  }, [location]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
       <Header page={route.page} name={me?.name ?? null} />
-      <main id="main">
+      <main id="main" ref={main} tabIndex={-1}>
+        <ErrorBoundary key={route.page === 'place' ? location : location.split('?')[0]}><Suspense fallback={<div className="wrap page"><p className="hint" role="status">One moment…</p></div>}>
         {route.page === 'home' && <Home projects={projects} />}
-        {route.page === 'projects' && <Projects projects={projects} offline={offline} />}
-        {route.page === 'map' && <MapPage projects={projects} />}
+        {route.page === 'projects' && <Projects projects={projects} loading={loading} offline={offline} />}
+        {route.page === 'map' && <MapPage projects={projects} loading={loading} />}
         {route.page === 'place' && <PlacePage place={route.place} projects={projects} loading={loading} onClaim={(p) => { setClaim(p); go('upload'); }} />}
         {route.page === 'project' && <ProjectPage key={route.id} id={route.id} />}
         {route.page === 'builder' && <BuilderPage name={route.name} profile={profile} projects={projects} />}
@@ -73,11 +87,11 @@ export default function App() {
         )}
         {route.page === 'join' && <JoinPage profile={profile} count={projects.filter((p) => p.mine).length} onSave={(p) => { setProfile(p); saveProfile(p); }}><MyPlaces /></JoinPage>}
         {route.page === 'review' && <ReviewPage />}
-        {route.page === 'privacy' && <Privacy />}
-        {route.page === 'terms' && <Terms />}
+        {(route.page === 'privacy' || route.page === 'terms' || route.page === 'copyright') && <Legal page={route.page} />}
         {route.page === 'missing' && (
-          <section className="wrap page empty-page"><h1>This page is still an empty plot.</h1><p className="lede">The link may be old or mistyped.</p><a className="btn dark" {...link('')}>Back to the home page</a></section>
+          <section className="wrap page empty-page"><meta name="robots" content="noindex" /><h1>This page is still an empty plot.</h1><p className="lede">The link may be old or mistyped.</p><a className="btn dark" {...link('')}>Back to the home page</a></section>
         )}
+        </Suspense></ErrorBoundary>
       </main>
       <Footer />
     </>
