@@ -1,27 +1,31 @@
 import type { Project } from '../data/projects';
+import { isShared, useProjects } from '../lib/projects';
 import { link } from '../lib/router';
 import { Icon, ProjectImage } from './ui';
 
-export type LikeProps = { likes: string[]; onLike: (p: Project) => void };
-
-export function LikeButton({ p, likes, onLike }: { p: Project } & LikeProps) {
-  const on = likes.includes(p.id);
-  return <button type="button" className={`like${on ? ' on' : ''}`} aria-pressed={on} aria-label={`Like ${p.title}`} onClick={() => onLike(p)}><Icon name="heart" /></button>;
+export function LikeButton({ p }: { p: Project }) {
+  const { like } = useProjects();
+  if (!isShared(p)) return null;
+  return <button type="button" className={`like${p.liked ? ' on' : ''}`} aria-pressed={!!p.liked} aria-label={`Like ${p.title}, ${p.likes} so far`} onClick={() => void like(p)}><Icon name="heart" />{p.likes || ''}</button>;
 }
 
-export function ProjectCard({ p, ...like }: { p: Project } & LikeProps) {
+export function ProjectCard({ p }: { p: Project }) {
+  const to = link(`project/${encodeURIComponent(p.id)}`);
   return (
     <article className="card">
-      <a className="card-art" {...link(`project/${encodeURIComponent(p.id)}`)} aria-label={`Open ${p.title}`}>
+      <a className="card-art" {...to} aria-label={`Open ${p.title}`}>
         <ProjectImage p={p} sizes="(max-width: 700px) 92vw, 360px" />
         <span className="tag">{p.tag}</span>
-        {p.demo && <span className="tag end">Example</span>}
-        {p.mine && <span className="tag end mine">Yours</span>}
+        {p.demo ? <span className="tag end">Example</span> : p.mine && <span className="tag end mine">Yours</span>}
       </a>
       <div className="card-body">
-        <h3><a {...link(`project/${encodeURIComponent(p.id)}`)}>{p.title}</a></h3>
+        <h3><a {...to}>{p.title}</a></h3>
         <p>{p.story}</p>
-        <footer><span className="where"><Icon name="pin" size={15} />{p.place}, {p.country}</span><LikeButton p={p} {...like} /></footer>
+        <footer>
+          <span className="where"><Icon name="pin" size={15} />{p.place}, {p.country}</span>
+          {p.world && <span className="has-world" title="World file to download"><Icon name="download" size={16} /><span className="sr-only">World file to download</span></span>}
+          <LikeButton p={p} />
+        </footer>
       </div>
     </article>
   );

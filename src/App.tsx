@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { seedProjects, type Project } from './data/projects';
 import { BRAND } from './lib/brand';
 import { go, link, parse, useLocation, type Route } from './lib/router';
-import { loadLikes, loadMyProjects, loadProfile, saveLikes, saveMyProjects, saveProfile } from './lib/store';
+import { useProjects } from './lib/projects';
+import { loadProfile, saveProfile } from './lib/store';
 import type { PlaceResult } from './lib/geo';
 import { artUrl, Icon, Wordmark } from './components/ui';
 import Footer from './components/Footer';
@@ -42,16 +42,9 @@ export default function App() {
   const location = useLocation();
   const route = useMemo(() => { const url = new URL(location, window.location.origin); return parse(url.pathname, url.search); }, [location]);
   const { me } = useMe();
-  const [mine, setMine] = useState<Project[]>(loadMyProjects);
+  const { projects, loading, offline, reload, saveLocal } = useProjects();
   const [profile, setProfile] = useState(loadProfile);
-  const [likes, setLikes] = useState<string[]>(loadLikes);
   const [claim, setClaim] = useState<PlaceResult | null>(null);
-
-  const projects = useMemo(() => [...mine, ...seedProjects], [mine]);
-  const like = {
-    likes,
-    onLike: (p: Project) => { const next = likes.includes(p.id) ? likes.filter((id) => id !== p.id) : [...likes, p.id]; setLikes(next); saveLikes(next); },
-  };
 
   useEffect(() => {
     const p = route.page === 'project' ? projects.find((x) => x.id === route.id) : undefined;
@@ -65,22 +58,20 @@ export default function App() {
       <Header page={route.page} name={me?.name ?? null} />
       <main id="main">
         {route.page === 'home' && <Home projects={projects} />}
-        {route.page === 'projects' && <Projects projects={projects} {...like} />}
+        {route.page === 'projects' && <Projects projects={projects} offline={offline} />}
         {route.page === 'map' && <MapPage projects={projects} />}
-        {route.page === 'place' && <PlacePage place={route.place} projects={projects} onClaim={(p) => { setClaim(p); go('upload'); }} {...like} />}
-        {route.page === 'project' && <ProjectPage key={route.id} id={route.id} projects={projects} {...like} />}
-        {route.page === 'builder' && <BuilderPage name={route.name} profile={profile} projects={projects} {...like} />}
+        {route.page === 'place' && <PlacePage place={route.place} projects={projects} loading={loading} onClaim={(p) => { setClaim(p); go('upload'); }} />}
+        {route.page === 'project' && <ProjectPage key={route.id} id={route.id} />}
+        {route.page === 'builder' && <BuilderPage name={route.name} profile={profile} projects={projects} />}
         {route.page === 'upload' && (
-          <UploadPage profile={profile} claim={claim} onPublished={() => setClaim(null)} onLocal={(p) => {
-            const next = [p, ...mine];
-            if (!saveMyProjects(next)) return 'This browser has no room left. Remove a screenshot and try again.';
-            setMine(next);
+          <UploadPage profile={profile} claim={claim} onPublished={() => { setClaim(null); void reload(); }} onLocal={(p) => {
+            if (!saveLocal(p)) return 'This browser has no room left. Remove a screenshot and try again.';
             setClaim(null);
             go(`project/${p.id}`);
             return '';
           }} />
         )}
-        {route.page === 'join' && <JoinPage profile={profile} count={mine.length} onSave={(p) => { setProfile(p); saveProfile(p); }}><MyPlaces /></JoinPage>}
+        {route.page === 'join' && <JoinPage profile={profile} count={projects.filter((p) => p.mine).length} onSave={(p) => { setProfile(p); saveProfile(p); }}><MyPlaces /></JoinPage>}
         {route.page === 'review' && <ReviewPage />}
         {route.page === 'privacy' && <Privacy />}
         {route.page === 'terms' && <Terms />}
