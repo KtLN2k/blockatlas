@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /api/
+Disallow: /review
+Disallow: /media/world/
+
+Sitemap: https://blockatlas-k5t.pages.dev/sitemap.xml

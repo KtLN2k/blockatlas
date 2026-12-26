@@ -31,7 +31,7 @@ export default function Carousel({ projects }: { projects: Project[] }) {
             </>
           );
           return front
-            ? <a key={p.id} className="slide front" {...link(`project/${p.id}`)} aria-label={`Open ${p.title}`}>{inner}</a>
+            ? <a key={p.id} className="slide front" {...link(`project/${p.id}`)}>{inner}</a>
             : <button key={p.id} type="button" className={`slide ${pos}`} tabIndex={-1} aria-hidden="true" onClick={() => setAt(i)}>{inner}</button>;
         })}
       </div>

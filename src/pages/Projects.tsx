@@ -5,7 +5,7 @@ import { ProjectCard } from '../components/ProjectCard';
 import { Eyebrow, Icon } from '../components/ui';
 import { link } from '../lib/router';
 
-export default function Projects({ projects, offline }: { projects: Project[]; offline: boolean }) {
+export default function Projects({ projects, loading, offline }: { projects: Project[]; loading: boolean; offline: boolean }) {
   const [sort, setSort] = useState<'new' | 'liked'>('new');
   const [query, setQuery] = useState('');
   const [tag, setTag] = useState('All');
@@ -24,8 +24,9 @@ export default function Projects({ projects, offline }: { projects: Project[]; o
         <div className="tools"><input className="filter" placeholder="Filter by name, country or builder" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Filter projects" /><select className="filter sort" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sort projects"><option value="new">Newest first</option><option value="liked">Most liked</option></select></div>
       </div>
       {offline && <div className="notice"><p>We could not load the shared projects. These are only the examples.</p><button type="button" className="btn light small" onClick={() => window.location.reload()}>Try again</button></div>}
-      <div className="cards">{shown.map((p) => <ProjectCard key={p.id} p={p} />)}</div>
-      {!shown.length && <div className="empty"><h2>Nothing matches yet.</h2><p>Try another word, or be the first to build it.</p><a className="btn dark" {...link('upload')}>Upload a build <Icon name="arrow" /></a></div>}
+      <h2 className="sr-only">Results</h2>
+      <div className="cards" aria-busy={loading}>{loading ? [0, 1, 2].map((i) => <div key={i} className="card ghost" aria-hidden="true"><div className="card-art" /><div className="card-body" /></div>) : shown.map((p) => <ProjectCard key={p.id} p={p} />)}</div>
+      {!loading && !shown.length && <div className="empty"><h2>Nothing matches yet.</h2><p>Try another word, or be the first to build it.</p><a className="btn dark" {...link('upload')}>Upload a build <Icon name="arrow" /></a></div>}
     </section>
   );
 }

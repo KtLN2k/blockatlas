@@ -2,7 +2,7 @@ import { useSyncExternalStore, type MouseEvent } from 'react';
 import { placeFromQuery, type PlaceResult } from './geo';
 
 export type Route =
-  | { page: 'home' | 'projects' | 'map' | 'upload' | 'join' | 'privacy' | 'terms' | 'review' | 'missing' }
+  | { page: 'home' | 'projects' | 'map' | 'upload' | 'join' | 'privacy' | 'terms' | 'copyright' | 'review' | 'missing' }
   | { page: 'project'; id: string }
   | { page: 'builder'; name: string }
   | { page: 'place'; place: PlaceResult };
@@ -17,7 +17,7 @@ export function parse(pathname: string, search = ''): Route {
   const id = decode(tail);
   if (!tail) {
     if (head === '') return { page: 'home' };
-    if (head === 'projects' || head === 'map' || head === 'upload' || head === 'join' || head === 'privacy' || head === 'terms' || head === 'review') return { page: head };
+    if (head === 'projects' || head === 'map' || head === 'upload' || head === 'join' || head === 'privacy' || head === 'terms' || head === 'copyright' || head === 'review') return { page: head };
     if (head === 'place') {
       const place = placeFromQuery(search.replace(/^\?/, ''));
       return place ? { page: 'place', place } : { page: 'missing' };

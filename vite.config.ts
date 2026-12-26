@@ -20,4 +20,13 @@ const contentPolicy: Plugin = {
   ],
 };
 
-export default defineConfig({ plugins: [react(), contentPolicy] });
+/** Tells the browser early about the two fonts every page needs. */
+const preloadFonts: Plugin = {
+  name: 'preload-fonts',
+  apply: 'build',
+  transformIndexHtml: { order: 'post', handler: (_html, ctx) => Object.keys(ctx.bundle ?? {})
+    .filter((f) => /noto-sans-latin-wght-normal|arimo-latin-700/.test(f))
+    .map((f) => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: '', href: `/${f}` }, injectTo: 'head' as const })) },
+};
+
+export default defineConfig({ plugins: [react(), contentPolicy, preloadFonts] });

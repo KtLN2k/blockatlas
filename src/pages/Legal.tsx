@@ -6,10 +6,10 @@ import { link } from '../lib/router';
 const CONTACT = 'https://github.com/KtLN2k/blockatlas/issues';
 const Contact = () => <a href={CONTACT} target="_blank" rel="noreferrer">our public contact page</a>;
 const Page = ({ title, children }: { title: string; children: ReactNode }) => (
-  <article className="wrap page"><Eyebrow>{BRAND.name}</Eyebrow><h1>{title}</h1><div className="prose"><p>Last changed 26 December 2026.</p>{children}</div></article>
+  <article className="wrap page"><Eyebrow>{BRAND.name}</Eyebrow><h1>{title}</h1><div className="prose"><p>Last changed 27 December 2026.</p>{children}</div></article>
 );
 
-export const Privacy = () => (
+const Privacy = () => (
   <Page title="Privacy">
     <h2>What we keep</h2>
     <ul>
@@ -21,6 +21,8 @@ export const Privacy = () => (
     <p>One cookie keeps you signed in, for up to 30 days. A second one lasts ten minutes while you sign in. Your browser may also remember a profile or places you saved before signing in.</p>
     <h2>Limits against abuse</h2>
     <p>To stop floods of requests we count them with a scrambled form of your internet address. The key that scrambles it changes every day, and the counts are cleared after about a day. We never store the address itself.</p>
+    <h2>Counting visits</h2>
+    <p>We count how often each kind of page is opened per day, and errors that pages run into. The counts hold no address, cookie or anything else about you.</p>
     <h2>Who else is involved</h2>
     <ul>
       <li><b>Cloudflare</b> runs our servers and stores the data.</li>
@@ -33,7 +35,7 @@ export const Privacy = () => (
   </Page>
 );
 
-export const Terms = () => (
+const Terms = () => (
   <Page title="Terms">
     <p>{BRAND.name} is a free community showcase. By making an account or uploading, you agree to this page.</p>
     <h2>Who can join</h2>
@@ -55,3 +57,31 @@ export const Terms = () => (
     <p>{BRAND.name} is not affiliated with or approved by Mojang, Microsoft or any other game company. Game names say only where a build was made.</p>
   </Page>
 );
+
+const Copyright = () => (
+  <Page title="Copyright">
+    <p>Builders keep the rights to their work, and we take down work that is used without permission.</p>
+    <h2>Report a project</h2>
+    <p>Open the project, choose “Report this project” and pick “It uses my work without permission”. A person looks at every report. Please include:</p>
+    <ul>
+      <li>which work is yours, with a link to the original if there is one</li>
+      <li>what on the page copies it</li>
+      <li>how we can reach you</li>
+      <li>that you believe in good faith the use is not allowed by you or by the law, and that what you wrote is true</li>
+      <li>your full name, as a signature</li>
+    </ul>
+    <p>The contact details you leave are visible only to our reviewers.</p>
+    <h2>What happens next</h2>
+    <p>If the report holds up, we remove the project with its pictures and world file, and its builder sees why. Builders who do this repeatedly lose their account.</p>
+    <h2>If your work was removed by mistake</h2>
+    <p>Write to us through <Contact /> and say which project it was, and why you may use the work. It is public, so leave out private details.</p>
+    <h2>Our own artwork</h2>
+    <p>The island, the example scenes, the characters and the {BRAND.name} name belong to {BRAND.name}. You may use screenshots of the site to talk about it.</p>
+  </Page>
+);
+
+const PAGES = { privacy: Privacy, terms: Terms, copyright: Copyright };
+export default function Legal({ page }: { page: keyof typeof PAGES }) {
+  const Shown = PAGES[page];
+  return <Shown />;
+}

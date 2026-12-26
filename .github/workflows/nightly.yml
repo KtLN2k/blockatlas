@@ -1,0 +1,14 @@
+# Makes sure the daily backup runs even on a day without visitors, and fails
+# visibly when it does not work or the site is down.
+name: Daily backup
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl --fail-with-body --silent --show-error --retry 3 --retry-all-errors --max-time 60 https://blockatlas-k5t.pages.dev/api/nightly
