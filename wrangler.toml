@@ -14,3 +14,13 @@ binding = "DB"
 database_name = "voxely-preview"
 database_id = "818cdb0f-7867-4e2b-bba1-93de3ac6656e"
 migrations_dir = "migrations"
+
+# Screenshots and world files. Free, and holds files up to 25 MB. When R2 is
+# turned on, bind a bucket as FILES and the server prefers it.
+[[kv_namespaces]]
+binding = "FILES_KV"
+id = "114cbbb851a048178de2e26e724b989a"
+
+[[env.preview.kv_namespaces]]
+binding = "FILES_KV"
+id = "c79549764a7141158e6087157f360236"

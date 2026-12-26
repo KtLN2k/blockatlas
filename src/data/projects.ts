@@ -1,5 +1,7 @@
 export type ArtName = 'windmill' | 'prague' | 'jaffa' | 'hallstatt';
 
+export type Status = 'draft' | 'pending' | 'published' | 'rejected' | 'removed';
+
 export type Project = {
   id: string;
   title: string;
@@ -21,10 +23,18 @@ export type Project = {
   demo?: boolean;
   mine?: boolean;
   createdAt?: string;
+  /** From our server: a world file, likes, and where the project stands in review. */
+  world?: { url: string; name: string; bytes: number };
+  likes?: number;
+  liked?: boolean;
+  builderColor?: string;
+  status?: Status;
+  note?: string;
   /** OpenStreetMap identity of the real place, when known. */
   osm?: string;
 };
 
+export const GAMES = ['Minecraft Java', 'Minecraft Bedrock', 'Luanti', 'Other voxel game'];
 export const TAGS = ['Landmark', 'City', 'Village', 'Harbor', 'Hometown', 'Nature', 'Street'];
 
 // Example projects that show how Voxely works. Labelled as examples in the UI.

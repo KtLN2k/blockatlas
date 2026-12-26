@@ -1,9 +1,11 @@
-import { fail, json, readJson, type Api } from '../../server/http';
-import { checkProfile, nameKey } from '../../server/profile';
-import { endSession } from '../../server/session';
+import { canStore, deleteFiles, maxWorld } from '../../../server/files';
+import { fail, json, readJson, type Api } from '../../../server/http';
+import { checkProfile, nameKey } from '../../../server/profile';
+import { fileKeys } from '../../../server/projects';
+import { endSession } from '../../../server/session';
 
 export const onRequestGet: Api = async ({ env, data }) =>
-  json({ user: data.user, signIn: !!(env.DB && env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) });
+  json({ user: data.user, signIn: !!(env.DB && env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), uploads: canStore(env), maxWorldMb: maxWorld(env) / 1024 / 1024 });
 
 export const onRequestPut: Api = async ({ request, env, data }) => {
   if (!data.user || !env.DB) return fail('Please sign in first.', 401);
@@ -27,10 +29,12 @@ export const onRequestPut: Api = async ({ request, env, data }) => {
 /** Removes the account and everything that belongs to it. */
 export const onRequestDelete: Api = async ({ request, env, data }) => {
   if (!data.user || !env.DB) return fail('Please sign in first.', 401);
+  const keys = await fileKeys(env.DB, 'user_id', data.user.id);
   const cookie = await endSession(env.DB, request);
   await env.DB.batch([
     env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(data.user.id),
     env.DB.prepare('DELETE FROM users WHERE id = ?').bind(data.user.id),
   ]);
+  await deleteFiles(env, keys);
   return json({ ok: true }, 200, { 'set-cookie': cookie });
 };
