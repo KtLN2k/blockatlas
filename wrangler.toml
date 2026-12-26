@@ -1,0 +1,15 @@
+name = "blockatlas"
+compatibility_date = "2026-12-26"
+pages_build_output_dir = "dist"
+
+# Create with: npx wrangler d1 create blockatlas
+# Then paste database_id below and uncomment.
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "blockatlas"
+# database_id = "REPLACE_ME"
+
+# Screenshots: npx wrangler r2 bucket create blockatlas-uploads
+# [[r2_buckets]]
+# binding = "UPLOADS"
+# bucket_name = "blockatlas-uploads"
