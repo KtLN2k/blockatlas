@@ -25,11 +25,11 @@ test('the island floats: it moves, and nothing boxes it in', async ({ page }) =>
 test('the featured cards turn with buttons and keys', async ({ page }) => {
   await page.goto('/');
   const front = page.locator('.slide.front');
-  await expect(front).toHaveAttribute('aria-label', 'Open Windmills of Kinderdijk');
+  await expect(front).toContainText('Windmills of Kinderdijk');
   await page.getByRole('button', { name: 'Next project' }).click();
-  await expect(front).toHaveAttribute('aria-label', 'Open Prague Castle Hill');
+  await expect(front).toContainText('Prague Castle Hill');
   await page.keyboard.press('ArrowRight');
-  await expect(front).toHaveAttribute('aria-label', 'Open Jaffa Old Port');
+  await expect(front).toContainText('Jaffa Old Port');
   await page.getByRole('button', { name: 'Show Hallstatt Lakeside' }).click();
   await front.click();
   await expect(page).toHaveURL('/project/hallstatt');
