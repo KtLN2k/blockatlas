@@ -1,0 +1,46 @@
+import { expect, test } from '@playwright/test';
+
+// Reads the live site after a deployment. Changes nothing there.
+test('every page opens without an error, with a real map', async ({ page }) => {
+  const problems: string[] = [];
+  page.on('pageerror', (e) => problems.push(e.message));
+  page.on('response', (r) => { if (r.status() >= 500) problems.push(`${r.status()} ${r.url()}`); });
+  for (const path of ['/', '/projects', '/map', '/upload', '/join', '/project/jaffa', '/builder/Voxely', '/privacy', '/terms', '/copyright']) {
+    const res = await page.goto(path);
+    expect(res!.status(), path).toBe(200);
+    await expect(page.locator('main h1'), path).toBeVisible();
+    await page.evaluate(() => scrollTo(500, 0));
+    expect(await page.evaluate(() => scrollX), path).toBe(0);
+  }
+  await page.goto('/map');
+  await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible();
+  await expect(page.locator('.map-pin').first()).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test('a real search finds Central Park and tells whether it is built', async ({ page }) => {
+  await page.goto('/projects');
+  await page.getByLabel('Search a real place').fill('Central Park, New York');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page.getByText('Results © OpenStreetMap contributors')).toBeVisible({ timeout: 15_000 });
+  await page.locator('.place-results').getByRole('button', { name: /^Central Park/ }).first().click();
+  await expect(page.getByRole('heading', { name: /Nobody has built Central Park yet\.|Built here/ })).toBeVisible({ timeout: 15_000 });
+});
+
+test('the doors that must be closed are closed', async ({ request, baseURL }) => {
+  const origin = { origin: new URL(baseURL!).origin };
+  expect((await request.get('/api/admin/queue')).status()).toBe(404);
+  expect((await request.post('/api/projects', { headers: origin, data: {} })).status()).toBe(401);
+  expect((await request.delete('/api/me', { headers: { origin: 'https://evil.example' } })).status()).toBe(403);
+  expect((await request.get('/api/projects?near=x')).status()).toBe(400);
+  const home = await request.get('/');
+  expect(home.headers()).toMatchObject({ 'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff' });
+  expect(home.headers()['strict-transport-security']).toContain('max-age=');
+  expect((await request.get('/project/not-there')).status()).toBe(404);
+});
+
+test('the old address forwards here', async ({ page, baseURL }) => {
+  await page.goto('https://ktln2k.github.io/blockatlas/#/project/jaffa');
+  await expect(page).toHaveURL(`${new URL(baseURL!).origin}/project/jaffa`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Jaffa Old Port' })).toBeVisible();
+});
