@@ -4,13 +4,26 @@ import 'leaflet/dist/leaflet.css';
 import type { Project } from '../data/projects';
 import type { PlaceResult } from '../lib/geo';
 
-const pinIcon = (label: string, open = false) =>
+// Everything shown on the map comes from people, so it is always written as
+// text nodes, never as HTML strings.
+const el = (tag: string, className: string, text: string) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.textContent = text;
+  return node;
+};
+const pinIcon = (open = false) =>
   L.divIcon({
     className: 'ba-pin-wrap',
-    html: `<span class="ba-pin${open ? ' ba-pin-open' : ''}">${open ? '?' : '◆'}</span><span class="ba-pin-label">${label}</span>`,
+    html: el('span', `ba-pin${open ? ' ba-pin-open' : ''}`, open ? '?' : '◆'),
     iconSize: [30, 30],
     iconAnchor: [15, 28],
   });
+const popup = (title: string, ...lines: string[]) => {
+  const box = document.createElement('div');
+  box.append(el('strong', '', title), ...lines.map((l) => el('div', '', l)));
+  return box;
+};
 
 /** Real OpenStreetMap map with a pin per project (and an optional open place). */
 export default function MapView({
@@ -43,15 +56,15 @@ export default function MapView({
     const points: L.LatLngExpression[] = [];
     for (const p of projects) {
       points.push([p.lat, p.lng]);
-      const marker = L.marker([p.lat, p.lng], { icon: pinIcon(p.place), title: p.title }).addTo(layer);
-      marker.bindPopup(`<strong>${p.title}</strong><br>${p.place}, ${p.country}<br>by ${p.builder}`);
+      const marker = L.marker([p.lat, p.lng], { icon: pinIcon(), title: p.title }).addTo(layer);
+      marker.bindPopup(popup(p.title, `${p.place}, ${p.country}`, `by ${p.builder}`));
       if (onOpen) marker.on('click', () => onOpen(p));
     }
     if (openPlace) {
       points.push([openPlace.lat, openPlace.lng]);
-      L.marker([openPlace.lat, openPlace.lng], { icon: pinIcon(`${openPlace.name} — open`, true), title: openPlace.name })
+      L.marker([openPlace.lat, openPlace.lng], { icon: pinIcon(true), title: openPlace.name })
         .addTo(layer)
-        .bindPopup(`<strong>${openPlace.name}</strong><br>Not built yet — this place is open.`);
+        .bindPopup(popup(openPlace.name, 'Not built yet. This place is open.'));
     }
     if (focus) map.setView([focus.lat, focus.lng], focus.zoom ?? 12);
     else if (points.length > 1) map.fitBounds(L.latLngBounds(points), { padding: [40, 40] });
