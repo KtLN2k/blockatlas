@@ -3,7 +3,7 @@ import Island from './components/Island';
 import Scene from './components/Scene';
 import MapView from './components/MapView';
 import { seedProjects, seedBuilders, type Project, type SceneKind } from './data/projects';
-import { searchPlaces, projectsAtPlace, haversineKm, type PlaceResult } from './lib/geo';
+import { searchPlaces, suggestPlaces, lookAround, placePath, placeFromQuery, type PlaceResult } from './lib/geo';
 import { loadProfile, saveProfile, loadMyProjects, saveMyProjects, loadLikes, saveLikes, fileToImage, downloadProjectPack, type Profile } from './lib/store';
 
 type Route =
@@ -12,10 +12,12 @@ type Route =
   | { page: 'builder'; name: string }
   | { page: 'place'; place: PlaceResult };
 
+const decode = (s: string) => { try { return decodeURIComponent(s); } catch { return ''; } };
 function parseRoute(): Route {
   const hash = window.location.hash.replace(/^#\/?/, '');
   const [head, ...rest] = hash.split('/');
-  const tail = decodeURIComponent(rest.join('/'));
+  const raw = rest.join('/');
+  const tail = decode(raw);
   if (head === 'projects') return { page: 'projects' };
   if (head === 'map') return { page: 'map' };
   if (head === 'upload') return { page: 'upload' };
@@ -23,63 +25,70 @@ function parseRoute(): Route {
   if (head === 'project' && tail) return { page: 'project', id: tail };
   if (head === 'builder' && tail) return { page: 'builder', name: tail };
   if (head === 'place') {
-    const q = new URLSearchParams(tail);
-    const lat = Number(q.get('lat'));
-    const lng = Number(q.get('lng'));
-    if (Number.isFinite(lat) && Number.isFinite(lng) && q.get('name')) {
-      return { page: 'place', place: { name: q.get('name')!, displayName: q.get('full') || q.get('name')!, lat, lng, country: q.get('country') || undefined } };
-    }
+    const place = placeFromQuery(raw);
+    if (place) return { page: 'place', place };
   }
   return { page: 'home' };
 }
 const go = (path: string) => { window.location.hash = `#/${path}`; };
-const placePath = (p: PlaceResult) =>
-  `place/${new URLSearchParams({ name: p.name, full: p.displayName, lat: String(p.lat), lng: String(p.lng), ...(p.country ? { country: p.country } : {}) }).toString()}`;
 
 function Wordmark() { return <span className="wordmark"><strong>Block</strong><span>Atlas</span></span>; }
 function Avatar({ name, color, size = 34 }: { name: string; color?: string; size?: number }) {
   return <span className="avatar" style={{ width: size, height: size, background: color || '#2f9e44', fontSize: size * 0.45 }} aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>;
 }
 
-function PlaceSearch({ autoFocus = false, placeholder = 'Search a real place — try “Central Park, New York”' }: { autoFocus?: boolean; placeholder?: string }) {
+/** Search box state shared by the big search and the upload form. Asks the server only on submit. */
+function usePlaceSearch() {
   const [q, setQ] = useState('');
-  const [results, setResults] = useState<PlaceResult[]>([]);
+  const [found, setFound] = useState<PlaceResult[] | null>(null);
   const [busy, setBusy] = useState(false);
-  const [searched, setSearched] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
-  const run = (value: string) => {
-    setQ(value);
-    window.clearTimeout(timer.current);
-    if (value.trim().length < 3) { setResults([]); setSearched(false); return; }
-    timer.current = window.setTimeout(async () => {
-      setBusy(true);
-      setResults(await searchPlaces(value));
+  const [error, setError] = useState('');
+  const running = useRef<AbortController | null>(null);
+  const reset = () => { running.current?.abort(); setFound(null); setError(''); setBusy(false); };
+  const type = (value: string) => { setQ(value); reset(); };
+  const submit = async () => {
+    if (q.trim().length < 2) return;
+    reset();
+    const mine = (running.current = new AbortController());
+    setBusy(true);
+    try {
+      const out = await searchPlaces(q, mine.signal);
+      if ('error' in out) setError(out.error); else setFound(out.places);
       setBusy(false);
-      setSearched(true);
-    }, 450);
+    } catch { /* replaced by a newer search */ }
   };
+  return { q, type, reset, submit, busy, error, found, results: found ?? suggestPlaces(q) };
+}
+
+function PlaceList({ results, onPick, credit, inline }: { results: PlaceResult[]; onPick: (p: PlaceResult) => void; credit: boolean; inline?: boolean }) {
+  return (
+    <ul className={`place-results${inline ? ' static' : ''}`}>
+      {results.map((r) => (
+        <li key={`${r.osm ?? ''}${r.lat},${r.lng}`}>
+          <button type="button" onClick={() => onPick(r)}>
+            <strong>{r.name}</strong>
+            <small>{r.displayName} · {r.lat.toFixed(3)}, {r.lng.toFixed(3)}</small>
+          </button>
+        </li>
+      ))}
+      {credit && <li className="osm-credit">Results © OpenStreetMap contributors</li>}
+    </ul>
+  );
+}
+
+function PlaceSearch({ placeholder = 'Search a real place — try “Central Park, New York”' }: { placeholder?: string }) {
+  const s = usePlaceSearch();
   return (
     <div className="place-search">
-      <div className="place-search-box">
+      <form className="place-search-box" role="search" onSubmit={(e) => { e.preventDefault(); void s.submit(); }}>
         <span aria-hidden="true">🔍</span>
-        <input autoFocus={autoFocus} value={q} onChange={(e) => run(e.target.value)} placeholder={placeholder}
-          aria-label="Search a real place"
-          onKeyDown={(e) => { if (e.key === 'Enter' && results[0]) go(placePath(results[0])); }} />
-        {busy && <span className="spinner" aria-label="Searching" />}
-      </div>
-      {results.length > 0 && (
-        <ul className="place-results">
-          {results.map((r) => (
-            <li key={`${r.lat},${r.lng}`}>
-              <button onClick={() => go(placePath(r))}>
-                <strong>{r.name}</strong>
-                <small>{r.displayName} · {r.lat.toFixed(3)}, {r.lng.toFixed(3)}</small>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {searched && !busy && results.length === 0 && <p className="search-empty">No place found for “{q}”. Try a city, landmark or street name.</p>}
+        <input value={s.q} onChange={(e) => s.type(e.target.value)} placeholder={placeholder} aria-label="Search a real place" enterKeyHint="search" />
+        <button className="go" disabled={s.busy}>{s.busy ? 'Searching…' : 'Search'}</button>
+      </form>
+      {s.results.length > 0 && <PlaceList results={s.results} credit={!!s.found} onPick={(r) => { s.reset(); go(placePath(r)); }} />}
+      <p className="search-empty" role="status">
+        {s.error || (s.found?.length === 0 ? `No place found for “${s.q}”. Try a city, landmark or street name.` : '')}
+      </p>
     </div>
   );
 }
@@ -163,11 +172,11 @@ export default function App() {
                 <p className="eyebrow">◆ PEOPLE BUILD REAL PLACES, BLOCK BY BLOCK</p>
                 <h1><strong>Block</strong><span>Atlas</span></h1>
                 <p className="lede">Build the world together. Search any real place — if someone built it in a voxel world, explore it here. If not, the place is open, and it could be yours.</p>
-                <PlaceSearch autoFocus />
+                <PlaceSearch />
                 <div className="quick-places">
                   <span>Try:</span>
                   {['Central Park', 'Eiffel Tower', 'Netanya'].map((name) => (
-                    <button key={name} className="chip" onClick={async () => { const [r] = await searchPlaces(name); if (r) go(placePath(r)); }}>{name}</button>
+                    <button key={name} className="chip" onClick={() => go(placePath(suggestPlaces(name)[0]))}>{name}</button>
                   ))}
                 </div>
                 <div className="stats">
@@ -243,12 +252,7 @@ export default function App() {
         )}
 
         {route.page === 'place' && (() => {
-          const here = projectsAtPlace(route.place, projects);
-          const nearby = projects
-            .map((p) => ({ p, km: haversineKm(route.place.lat, route.place.lng, p.lat, p.lng) }))
-            .filter(({ km }) => km > 25)
-            .sort((a, b) => a.km - b.km)
-            .slice(0, 3);
+          const { exact: here, inside, nearby } = lookAround(route.place, projects);
           return (
             <section>
               <p className="eyebrow">◆ REAL PLACE</p>
@@ -271,16 +275,16 @@ export default function App() {
                   </div>
                 </div>
               )}
-              {nearby.length > 0 && (
-                <>
-                  <h3 className="subhead">Built nearby</h3>
+              {([[`Built in ${route.place.name}`, inside], ['Closest other builds', nearby]] as const).map(([heading, list]) => list.length > 0 && (
+                <div key={heading}>
+                  <h3 className="subhead">{heading}</h3>
                   <ul className="place-list">
-                    {nearby.map(({ p, km }) => (
-                      <li key={p.id}><button onClick={() => go(`project/${p.id}`)}>{p.title}</button><span>{p.place}, {p.country} · {Math.round(km).toLocaleString()} km away</span></li>
+                    {list.map(({ p, km }) => (
+                      <li key={p.id}><button onClick={() => go(`project/${p.id}`)}>{p.title}</button><span>{p.place}, {p.country} · {km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString('en')} km away</span></li>
                     ))}
                   </ul>
-                </>
-              )}
+                </div>
+              ))}
             </section>
           );
         })()}
@@ -370,14 +374,13 @@ export default function App() {
           <UploadPage
             profile={profile}
             claim={claim}
-            onDone={(p, savedToServer) => {
+            onDone={(p) => {
               const next = [p, ...myProjects];
               setMyProjects(next);
               const ok = saveMyProjects(next);
               setClaim(null);
               go(`project/${p.id}`);
-              if (!ok) alert('Your project is live in this session, but browser storage is full — remove a screenshot and re-upload to keep it after reload.');
-              else if (!savedToServer) console.info('BlockAtlas: saved locally (server database not connected yet).');
+              if (!ok) alert('Your project is open in this tab, but browser storage is full — remove a screenshot and re-upload to keep it after reload.');
             }}
             onNeedProfile={() => go('join')}
           />
@@ -403,13 +406,13 @@ export default function App() {
 function UploadPage({ profile, claim, onDone, onNeedProfile }: {
   profile: Profile | null;
   claim: PlaceResult | null;
-  onDone: (p: Project, savedToServer: boolean) => void;
+  onDone: (p: Project) => void;
   onNeedProfile: () => void;
 }) {
   const [title, setTitle] = useState(claim ? `${claim.name}` : '');
   const [place, setPlace] = useState<PlaceResult | null>(claim);
   const [placeText, setPlaceText] = useState(claim?.displayName || '');
-  const [results, setResults] = useState<PlaceResult[]>([]);
+  const search = usePlaceSearch();
   const [lat, setLat] = useState(claim ? String(claim.lat) : '');
   const [lng, setLng] = useState(claim ? String(claim.lng) : '');
   const [country, setCountry] = useState(claim?.country || '');
@@ -422,7 +425,6 @@ function UploadPage({ profile, claim, onDone, onNeedProfile }: {
   const [worldFileName] = useState('');
   const [images, setImages] = useState<string[]>([]);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
 
   const pickPlace = (r: PlaceResult) => {
     setPlace(r);
@@ -430,7 +432,7 @@ function UploadPage({ profile, claim, onDone, onNeedProfile }: {
     setLat(String(r.lat));
     setLng(String(r.lng));
     setCountry(r.country || '');
-    setResults([]);
+    search.reset();
     if (!title) setTitle(r.name);
   };
 
@@ -441,7 +443,7 @@ function UploadPage({ profile, claim, onDone, onNeedProfile }: {
     setImages([...images, ...data]);
   };
 
-  const submit = async (e: React.FormEvent) => {
+  const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!profile) { onNeedProfile(); return; }
     const la = Number(lat);
@@ -449,54 +451,39 @@ function UploadPage({ profile, claim, onDone, onNeedProfile }: {
     if (!title.trim() || !placeText.trim()) return setError('Give your project a title and pick its real place.');
     if (!Number.isFinite(la) || la < -90 || la > 90 || !Number.isFinite(ln) || ln < -180 || ln > 180) return setError('Coordinates look wrong — pick the place from search, or check latitude/longitude.');
     if (downloadUrl && !/^https:\/\//.test(downloadUrl)) return setError('World download link must start with https://');
-    setBusy(true);
     const project: Project = {
       id: `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'place'}-${Date.now().toString(36)}`,
       title: title.trim(),
       place: place?.name || placeText.split(',')[0].trim(),
       country: country || placeText.split(',').pop()?.trim() || 'Earth',
       builder: profile.name,
-      lat: la, lng: ln, likes: 0, tag, story: story.trim() || 'A real place, rebuilt block by block.',
+      lat: la, lng: ln, osm: place?.osm, likes: 0, tag, story: story.trim() || 'A real place, rebuilt block by block.',
       hue: Math.floor(Math.random() * 360), scene, images, game, scale,
       downloadUrl: downloadUrl || undefined, worldFileName: worldFileName || undefined,
       mine: true, createdAt: new Date().toISOString(),
     };
-    // Save to the server when the database is connected; otherwise the
-    // project lives in this browser and appears everywhere immediately.
-    let savedToServer = false;
-    try {
-      const res = await fetch('/api/projects', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ title: project.title, place: project.place, country: project.country, builder_name: project.builder, lat: la, lng: ln, story: project.story, tag, game, scale, download_url: downloadUrl || null }),
-      });
-      savedToServer = res.status === 201;
-    } catch { /* static hosting: local save below */ }
-    setBusy(false);
-    onDone(project, savedToServer);
+    onDone(project);
   };
 
   return (
     <section className="narrow">
       <p className="eyebrow">◆ UPLOAD</p>
       <h2>{claim ? `Build ${claim.name}` : 'Share your place'}</h2>
-      <p className="lede">Screenshots from your own build, its story, and where it sits in the real world. It appears on the gallery and the map right away.</p>
+      <p className="lede">Screenshots from your own build, its story, and where it sits in the real world. For now it is saved in this browser only. Publishing for everyone opens together with sign-in.</p>
       {!profile && (
         <div className="notice">You need a builder profile first — it takes ten seconds, no password. <button className="linklike" onClick={onNeedProfile}>Create my profile →</button></div>
       )}
       <form onSubmit={submit}>
         <label>Project title<input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Central Park, New York" /></label>
-        <label>Real place — search to pin it on the map
-          <input value={placeText} placeholder="Start typing: Central Park, my street, Eiffel Tower…"
-            onChange={async (e) => { setPlaceText(e.target.value); setPlace(null); if (e.target.value.trim().length >= 3) setResults(await searchPlaces(e.target.value)); }} />
-        </label>
-        {results.length > 0 && (
-          <ul className="place-results static">
-            {results.map((r) => (
-              <li key={`${r.lat},${r.lng}`}><button type="button" onClick={() => pickPlace(r)}><strong>{r.name}</strong><small>{r.displayName} · {r.lat.toFixed(3)}, {r.lng.toFixed(3)}</small></button></li>
-            ))}
-          </ul>
-        )}
+        <label htmlFor="place-field">Real place — search to pin it on the map</label>
+        <div className="pick">
+          <input id="place-field" value={placeText} placeholder="Central Park, my street, Eiffel Tower…" enterKeyHint="search"
+            onChange={(e) => { setPlaceText(e.target.value); setPlace(null); search.type(e.target.value); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void search.submit(); } }} />
+          <button type="button" className="ghost" disabled={search.busy} onClick={() => void search.submit()}>{search.busy ? 'Searching…' : 'Search'}</button>
+        </div>
+        {!place && search.results.length > 0 && <PlaceList inline results={search.results} credit={!!search.found} onPick={pickPlace} />}
+        {(search.error || search.found?.length === 0) && <p className="search-empty" role="status">{search.error || 'No place found. Try another name, or type the coordinates below.'}</p>}
         <div className="row">
           <label>Latitude<input required inputMode="decimal" value={lat} onChange={(e) => setLat(e.target.value)} placeholder="40.7829" /></label>
           <label>Longitude<input required inputMode="decimal" value={lng} onChange={(e) => setLng(e.target.value)} placeholder="-73.9654" /></label>
@@ -540,7 +527,7 @@ function UploadPage({ profile, claim, onDone, onNeedProfile }: {
         </label>
         <label>Story<textarea rows={5} value={story} onChange={(e) => setStory(e.target.value)} placeholder="What did you build, and why this place?" /></label>
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="cta" disabled={busy}>{busy ? 'Publishing…' : profile ? `Publish as ${profile.name}` : 'Create profile to publish'}</button>
+        <button className="cta">{profile ? `Save as ${profile.name}` : 'Create profile to save'}</button>
         <small className="hint">Only upload screenshots of your own builds. By publishing you keep your rights and let BlockAtlas show them here.</small>
       </form>
     </section>

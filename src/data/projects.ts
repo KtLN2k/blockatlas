@@ -22,6 +22,8 @@ export type Project = {
   scale?: string;
   demo?: boolean;
   mine?: boolean;
+  /** OpenStreetMap identity of the real place, when known. */
+  osm?: string;
   createdAt?: string;
 };
 
