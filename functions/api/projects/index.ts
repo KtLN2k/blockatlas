@@ -3,7 +3,22 @@ import { canStore, deleteFiles } from '../../../server/files';
 import { checkProject, listProjects, newId, PUBLIC } from '../../../server/projects';
 import { useLimit } from '../../../server/ratelimit';
 
-export const onRequestGet: Api = async ({ env, data }) => json({ projects: env.DB ? await listProjects(env.DB, data.user, PUBLIC) : [] });
+/** The newest thousand projects, or with ?near=lat,lng every one within about 50 km. */
+export const onRequestGet: Api = async ({ request, env, data }) => {
+  if (!env.DB) return json({ projects: [] });
+  const near = new URL(request.url).searchParams.get('near');
+  if (near === null) {
+    const list = await listProjects(env.DB, data.user, PUBLIC, [], 'p.published_at DESC', 1000);
+    return json({ projects: list.map((p) => ({ ...p, story: shorten(String(p.story)) })) });
+  }
+  const [lat, lng] = near.split(',').map((n) => (n.trim() ? Number(n) : NaN));
+  if (!(Math.abs(lat) <= 90) || !(Math.abs(lng) <= 180)) return fail('The coordinates are not valid.', 400);
+  const dLat = 0.45;
+  const dLng = Math.min(180, dLat / Math.max(0.01, Math.cos((lat * Math.PI) / 180)));
+  // Longitudes wrap at 180, so the distance is taken the short way round.
+  return json({ projects: await listProjects(env.DB, data.user, `${PUBLIC} AND abs(p.lat - ?2) <= ?4 AND min(abs(p.lng - ?3), 360 - abs(p.lng - ?3)) <= ?5`, [lat, lng, dLat, dLng], 'abs(p.lat - ?2) + abs(p.lng - ?3)', 100) });
+};
+const shorten = (story: string) => (story.length > 240 ? `${story.slice(0, 239)}…` : story);
 
 /** Starts a draft. Pictures and the world file follow, then it is sent for review. */
 export const onRequestPost: Api = async ({ request, env, data }) => {
