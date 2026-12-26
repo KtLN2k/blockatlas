@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { getPlatformProxy } from 'wrangler';
 import { toSql } from '../../tools/restore.mjs';
-import { backup, tidy } from '../../workers/backup/index.js';
+import { backup, nightly, tidy } from '../../server/nightly';
 import { testDb } from './db';
 
 let a: Awaited<ReturnType<typeof testDb>>;
@@ -16,9 +16,8 @@ it('a backup restores into an empty database, word for word', async () => {
   await run("INSERT INTO projects (id, user_id, title, place, country, lat, lng, tag, game, status) VALUES ('p1', 'u1', 'O''Brien', 'x', 'y', -1.5, 2.25, 'City', 'Luanti', 'published')");
   await run("INSERT INTO sessions VALUES ('secret-hash', 'u1', 1, 2)");
   for (let i = 0; i < 25; i++) await a.db.batch(Array.from({ length: 50 }, (_, k) => a.db.prepare('INSERT INTO page_counts VALUES (?, ?, 1)').bind(`d${i}`, `p${k}`)));
-  const env = { DB: a.db, FILES_KV: store.env.FILES_KV };
-  const made = await backup(env, new Date('2026-12-27T01:17:00Z'));
-  expect(made).toMatchObject({ key: 'backup/2026-12-27.json.gz', rows: { users: 1, projects: 1, page_counts: 1250 } });
+  const made = await backup(a.db, store.env.FILES_KV, new Date('2026-12-27T01:17:00Z'));
+  expect(made).toMatchObject({ key: 'backup/2026-12-27.json.gz', rows: 1252 });
   const gz = Buffer.from((await store.env.FILES_KV.get(made.key, 'arrayBuffer'))!);
   const sql = toSql(gz);
   expect(sql).not.toContain('secret-hash');
@@ -38,4 +37,22 @@ it('the nightly tidy removes only what has expired', async () => {
   expect((await a.db.prepare('SELECT token_hash FROM sessions').all()).results).toEqual([{ token_hash: 'live' }]);
   expect((await a.db.prepare('SELECT id FROM projects ORDER BY id').all()).results).toEqual([{ id: 'new' }, { id: 'p1' }]);
   expect(await store.env.FILES_KV.get('image/i1')).toBeNull();
+});
+
+it('the daily jobs run once a day, even with many visitors at once', async () => {
+  const env = { DB: a.db, FILES_KV: store.env.FILES_KV };
+  const now = Date.UTC(2026, 11, 28, 3);
+  const runs = await Promise.all(Array.from({ length: 8 }, () => nightly(env, now)));
+  expect(runs.filter((r) => r.startsWith('ok'))).toHaveLength(1);
+  expect(await nightly(env, now + 3_600_000)).toBe('already done');
+  expect(await nightly(env, now + 24 * 3_600_000)).toMatch(/^ok/);
+});
+
+it('a failed backup is written down and tried again after an hour', async () => {
+  const now = Date.UTC(2027, 0, 5);
+  const broken = { DB: a.db, FILES_KV: { put: async () => { throw new Error('storage is full'); } } as unknown as KVNamespace };
+  expect(await nightly(broken, now)).toBe('failed: storage is full');
+  const env = { DB: a.db, FILES_KV: store.env.FILES_KV };
+  expect(await nightly(env, now + 60_000)).toBe('already done');
+  expect(await nightly(env, now + 3_700_000)).toMatch(/^ok/);
 });

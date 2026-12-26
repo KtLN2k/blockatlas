@@ -78,3 +78,9 @@ test('when the shared list fails, the page says it is incomplete', async ({ page
   await expect(page.getByText('We could not load the shared projects.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open Jaffa Old Port' })).toBeVisible();
 });
+
+test('the daily jobs can be started from outside, once', async ({ request }) => {
+  const first = await request.get('/api/nightly');
+  expect(first.status()).toBe(200);
+  expect(await (await request.get('/api/nightly')).json()).toEqual({ ok: true, ran: false });
+});

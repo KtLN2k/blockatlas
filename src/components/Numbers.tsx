@@ -4,7 +4,7 @@ import { api, messageOf } from '../lib/api';
 type Numbers = {
   days: { day: string; views: number }[]; pages: { page: string; views: number }[];
   errors: { page: string; message: string; count: number; last: string }[];
-  totals: { builders: number; published: number; downloads: number; stored: number }; storage: string;
+  totals: { builders: number; published: number; downloads: number; stored: number }; storage: string; backup: { last: string; note: string } | null;
 };
 
 /** The owner's overview, shown under the review queue. */
@@ -15,7 +15,7 @@ export default function Numbers() {
   if (error) return <p className="error" role="alert">{error}</p>;
   if (!n) return null;
   const views = n.days.reduce((s, d) => s + d.views, 0);
-  const facts = [['Page views, 14 days', views.toLocaleString('en')], ['Builders', n.totals.builders], ['Published places', n.totals.published], ['World downloads', n.totals.downloads], [`Files stored (${n.storage})`, `${(n.totals.stored / 1024 / 1024).toFixed(1)} MB of ${n.storage === 'KV' ? '1 GB' : '10 GB'} free`]];
+  const facts = [['Page views, 14 days', views.toLocaleString('en')], ['Builders', n.totals.builders], ['Published places', n.totals.published], ['World downloads', n.totals.downloads], [`Files stored (${n.storage})`, `${(n.totals.stored / 1024 / 1024).toFixed(1)} MB of ${n.storage === 'KV' ? '1 GB' : '10 GB'} free`], ['Last backup (UTC)', n.backup ? `${n.backup.last}: ${n.backup.note}` : 'Not yet']];
   return (
     <div className="panel">
       <h2>Numbers</h2>

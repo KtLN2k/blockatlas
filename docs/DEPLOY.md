@@ -5,7 +5,6 @@
 - Database changes are files in `migrations/`. Apply them **before** merging:
   `npx wrangler d1 migrations apply voxely --remote`, and for previews
   `npx wrangler d1 migrations apply voxely-preview --remote --env preview`.
-- The nightly backup is its own Worker: `npx wrangler deploy -c workers/backup/wrangler.toml`.
 - `ktln2k.github.io/blockatlas` only forwards to the live address.
 
 ## Moving to your own domain
