@@ -16,8 +16,6 @@ export const loadProfile = () => read<Profile | null>('profile', null);
 export const saveProfile = (p: Profile) => write('profile', p);
 export const loadMyProjects = () => read<Project[]>('myProjects', []);
 export const saveMyProjects = (p: Project[]) => write('myProjects', p);
-export const loadLikes = () => read<string[]>('likes', []);
-export const saveLikes = (ids: string[]) => write('likes', ids);
 
 /** Redraws a picture at a sensible size. This also drops hidden data such as GPS position. */
 export async function shrinkImage(file: File, max = 1600): Promise<Blob> {

@@ -12,7 +12,9 @@ const STEPS = [
 ] as const;
 
 export default function Home({ projects }: { projects: Project[] }) {
-  const featured = projects.filter((p) => p.demo).slice(0, 4);
+  // Real builds take over the front row as soon as there are four of them.
+  const real = projects.filter((p) => p.likes !== undefined).sort((a, b) => b.likes! - a.likes!).slice(0, 6);
+  const featured = real.length >= 4 ? real : projects.filter((p) => p.demo);
   const countries = new Set(projects.map((p) => p.country)).size;
   return (
     <>

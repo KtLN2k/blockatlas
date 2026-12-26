@@ -1,22 +1,28 @@
+import { useEffect, useMemo, useState } from 'react';
 import type { Project } from '../data/projects';
 import LazyMap from '../components/LazyMap';
-import { ProjectCard, type LikeProps } from '../components/ProjectCard';
+import { ProjectCard } from '../components/ProjectCard';
 import { Art, Eyebrow, Icon } from '../components/ui';
+import { api } from '../lib/api';
 import { lookAround, type PlaceResult } from '../lib/geo';
 import { go, link } from '../lib/router';
 
 const distance = (km: number) => `${km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString('en')} km away`;
 
-export default function PlacePage({ place, projects, onClaim, ...like }: { place: PlaceResult; projects: Project[]; onClaim: (p: PlaceResult) => void } & LikeProps) {
-  const { exact, inside, nearby } = lookAround(place, projects);
+export default function PlacePage({ place, projects, loading, onClaim }: { place: PlaceResult; projects: Project[]; loading: boolean; onClaim: (p: PlaceResult) => void }) {
+  const [close, setClose] = useState<Project[] | null>(null);
+  // Ask for this exact area, so the answer is right however many projects there are.
+  useEffect(() => { setClose(null); api<{ projects: Project[] }>(`projects?near=${place.lat},${place.lng}`).then((r) => setClose(r.projects), () => setClose([])); }, [place.lat, place.lng]);
+  const { exact, inside, nearby } = useMemo(() => lookAround(place, [...new Map([...projects, ...(close ?? [])].map((p) => [p.id, p])).values()]), [place, projects, close]);
+  const busy = loading || !close;
   return (
     <section className="wrap page">
       <a className="back" {...link('map')}><Icon name="back" size={16} /> World map</a>
-      <Eyebrow>{exact.length ? 'Built' : 'Open place'}</Eyebrow>
+      <Eyebrow>{exact.length ? 'Built' : busy ? 'Real place' : 'Open place'}</Eyebrow>
       <h1>{place.name}</h1>
       <p className="lede">{place.displayName}</p>
-      {exact.length ? (
-        <><h2 className="mid">Built here</h2><div className="cards">{exact.map((p) => <ProjectCard key={p.id} p={p} {...like} />)}</div></>
+      {busy && !exact.length ? <p className="hint" role="status">Looking for builds here…</p> : exact.length ? (
+        <><h2 className="mid">Built here</h2><div className="cards">{exact.map((p) => <ProjectCard key={p.id} p={p} />)}</div></>
       ) : (
         <div className="open-plot">
           <Art name="plot" small={500} large={1000} sizes="(max-width: 700px) 80vw, 420px" alt="An empty voxel plot marked with a flag" />
