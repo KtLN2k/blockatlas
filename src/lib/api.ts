@@ -1,0 +1,21 @@
+export type Me = { id: string; name: string | null; bio: string; location: string; color: string; role: 'builder' | 'moderator' | 'owner'; status: 'active' | 'suspended'; created_at: string };
+
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) { super(message); }
+}
+
+/** Calls our own server. Every failure becomes a sentence that can be shown as it is. */
+export async function api<T>(path: string, init: { method?: string; json?: unknown; body?: BodyInit; type?: string } = {}): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api/${path}`, {
+      method: init.method ?? 'GET',
+      headers: init.json !== undefined ? { 'content-type': 'application/json' } : init.type ? { 'content-type': init.type } : {},
+      body: init.json !== undefined ? JSON.stringify(init.json) : init.body,
+    });
+  } catch { throw new ApiError('No connection. Check your internet and try again.', 0); }
+  const data = res.headers.get('content-type')?.includes('json') ? ((await res.json()) as T & { error?: string }) : null;
+  if (!res.ok || !data) throw new ApiError(data?.error ?? 'Something went wrong on our side. Please try again.', res.status);
+  return data;
+}
+export const messageOf = (err: unknown): string => (err instanceof ApiError ? err.message : 'Something went wrong. Please try again.');
