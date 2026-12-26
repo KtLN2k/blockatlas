@@ -1,6 +1,6 @@
 # Security headers for everything Cloudflare Pages serves as a file.
 # The script and image policy lives in a <meta> tag written at build time
-# (vite.config.ts), so the GitHub Pages copy gets it too.
+# (vite.config.ts).
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
