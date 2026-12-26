@@ -1,0 +1,45 @@
+# Opens the live site in Chrome and in Safari's engine, after each deployment
+# and once a day.
+name: Live site
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '43 5 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  checks: read
+concurrency:
+  group: live
+  cancel-in-progress: true
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Wait for Cloudflare to finish this version
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 60); do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" --jq '.check_runs[] | select(.name == "Cloudflare Pages") | .conclusion // "running"')
+            [ "$state" = success ] && sleep 10 && exit 0
+            [ "$state" = failure ] && echo "The deployment failed" && exit 1
+            sleep 10
+          done
+          echo "The deployment did not finish in time" && exit 1
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: npx playwright test -c playwright.live.config.ts
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: live-results
+          path: test-results
