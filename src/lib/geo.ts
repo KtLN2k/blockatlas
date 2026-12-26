@@ -7,20 +7,27 @@ export type PlaceResult = {
   lng: number;
   type?: string;
   country?: string;
+  /** OpenStreetMap identity, e.g. "way/427818536". */
+  osm?: string;
+  /** south, north, west, east */
+  bbox?: [number, number, number, number];
 };
 
-// Well-known places resolve instantly (and offline). Everything else goes to
-// OpenStreetMap Nominatim geocoding — real places, real coordinates.
+// A few famous places, so suggestions and the "Try" chips need no request.
 export const knownPlaces: PlaceResult[] = [
   { name: 'Central Park', displayName: 'Central Park, New York, United States', lat: 40.7829, lng: -73.9654, type: 'park', country: 'United States' },
   { name: 'Eiffel Tower', displayName: 'Eiffel Tower, Paris, France', lat: 48.8584, lng: 2.2945, type: 'landmark', country: 'France' },
   { name: 'Big Ben', displayName: 'Big Ben, London, United Kingdom', lat: 51.5007, lng: -0.1246, type: 'landmark', country: 'United Kingdom' },
   { name: 'Times Square', displayName: 'Times Square, New York, United States', lat: 40.758, lng: -73.9855, type: 'square', country: 'United States' },
   { name: 'Netanya', displayName: 'Netanya, Israel', lat: 32.321, lng: 34.853, type: 'city', country: 'Israel' },
-  { name: 'Jerusalem Old City', displayName: 'Old City, Jerusalem', lat: 31.7767, lng: 35.2345, type: 'historic', country: 'Israel' },
-  { name: 'Sydney Opera House', displayName: 'Sydney Opera House, Australia', lat: -33.8568, lng: 151.2153, type: 'landmark', country: 'Australia' },
+  { name: 'Sydney Opera House', displayName: 'Sydney Opera House, Sydney, Australia', lat: -33.8568, lng: 151.2153, type: 'landmark', country: 'Australia' },
   { name: 'Mount Fuji', displayName: 'Mount Fuji, Japan', lat: 35.3606, lng: 138.7274, type: 'mountain', country: 'Japan' },
 ];
+
+export const suggestPlaces = (query: string): PlaceResult[] => {
+  const q = query.trim().toLowerCase();
+  return q.length < 2 ? [] : knownPlaces.filter((p) => p.displayName.toLowerCase().includes(q)).slice(0, 5);
+};
 
 export function haversineKm(aLat: number, aLng: number, bLat: number, bLng: number): number {
   const R = 6371;
@@ -30,52 +37,80 @@ export function haversineKm(aLat: number, aLng: number, bLat: number, bLng: numb
   return 2 * R * Math.asin(Math.sqrt(s));
 }
 
-/** Projects that "are" this place: same name, or pinned within 25 km. */
-export function projectsAtPlace(place: PlaceResult, projects: Project[]): Project[] {
-  const needle = place.name.toLowerCase();
-  return projects
-    .map((p) => ({ p, km: haversineKm(place.lat, place.lng, p.lat, p.lng) }))
-    .filter(({ p, km }) => km <= 25 || p.place.toLowerCase().includes(needle) || p.title.toLowerCase().includes(needle))
-    .sort((a, b) => a.km - b.km)
-    .map(({ p }) => p);
+const plain = (s: string) =>
+  s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+/**
+ * Is this project a build of exactly this place? Same OpenStreetMap object, or
+ * the same name close by. Being near is not enough: Ramat Gan is not Jaffa.
+ */
+export function isSamePlace(place: PlaceResult, p: Project): boolean {
+  if (place.osm && p.osm && place.osm === p.osm) return true;
+  const km = haversineKm(place.lat, place.lng, p.lat, p.lng);
+  const wanted = plain(place.name);
+  if (!wanted) return false;
+  const names = [p.place, p.place.split(',')[0], p.title].map(plain);
+  // Two sources can put the centre of one city several kilometres apart.
+  if (km <= 25 && names.includes(wanted)) return true;
+  // "Prague Castle" is the build titled "Prague Castle Hill", when right there.
+  return km <= 1 && wanted.includes(' ') && names.some((n) => ` ${n} `.includes(` ${wanted} `));
 }
 
-type NominatimItem = { display_name: string; lat: string; lon: string; type?: string; name?: string; address?: { country?: string } };
+const contains = (b: NonNullable<PlaceResult['bbox']>, p: Project) =>
+  p.lat >= b[0] && p.lat <= b[1] && (b[2] <= b[3] ? p.lng >= b[2] && p.lng <= b[3] : p.lng >= b[2] || p.lng <= b[3]);
 
-export async function searchPlaces(query: string): Promise<PlaceResult[]> {
-  const q = query.trim();
-  if (!q) return [];
-  const local = knownPlaces.filter((p) => p.displayName.toLowerCase().includes(q.toLowerCase()));
-  // Try our own Pages Function first (adds caching + a proper User-Agent),
-  // then Nominatim directly (works on any static host), then local matches.
-  for (const url of [
-    `/api/geocode?q=${encodeURIComponent(q)}`,
-    `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`,
-  ]) {
-    try {
-      const res = await fetch(url, { headers: { accept: 'application/json' } });
-      if (!res.ok) continue;
-      const data = (await res.json()) as NominatimItem[] | { results?: NominatimItem[] };
-      const items = Array.isArray(data) ? data : data.results ?? [];
-      if (!items.length) continue;
-      const remote: PlaceResult[] = items.map((it) => ({
-        name: it.name || it.display_name.split(',')[0],
-        displayName: it.display_name,
-        lat: Number(it.lat),
-        lng: Number(it.lon),
-        type: it.type,
-        country: it.address?.country,
-      })).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
-      const seen = new Set<string>();
-      return [...local, ...remote].filter((p) => {
-        const key = `${p.lat.toFixed(3)},${p.lng.toFixed(3)}`;
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      }).slice(0, 6);
-    } catch {
-      // fall through to the next source
-    }
+export type Near = { p: Project; km: number };
+/** Splits projects into builds of the place, builds inside its area, and the closest others. */
+export function lookAround(place: PlaceResult, projects: Project[]): { exact: Project[]; inside: Near[]; nearby: Near[] } {
+  const all = projects
+    .map((p) => ({ p, km: haversineKm(place.lat, place.lng, p.lat, p.lng) }))
+    .sort((a, b) => a.km - b.km);
+  const exact = all.filter(({ p }) => isSamePlace(place, p));
+  const rest = all.filter((x) => !exact.includes(x));
+  const inside = rest.filter(({ p }) => !!place.bbox && contains(place.bbox, p));
+  return { exact: exact.map(({ p }) => p), inside, nearby: rest.filter((x) => !inside.includes(x)).slice(0, 3) };
+}
+
+export type SearchOutcome = { places: PlaceResult[] } | { error: string };
+const API = import.meta.env.VITE_API_BASE || '';
+
+/** Asks our own server, only when the visitor submits a search. */
+export async function searchPlaces(query: string, signal?: AbortSignal): Promise<SearchOutcome> {
+  const failed = { error: 'Place search is not available right now. Please try again in a moment.' };
+  try {
+    const res = await fetch(`${API}/api/geocode?q=${encodeURIComponent(query.trim())}`, { signal });
+    if (!res.headers.get('content-type')?.includes('json')) return failed;
+    const data = (await res.json()) as { results?: PlaceResult[]; error?: string };
+    return res.ok && data.results ? { places: data.results } : { error: data.error || failed.error };
+  } catch (err) {
+    if (signal?.aborted) throw err;
+    return failed;
   }
-  return local;
+}
+
+export const placePath = (p: PlaceResult) => {
+  const q = new URLSearchParams({ name: p.name, full: p.displayName, lat: String(p.lat), lng: String(p.lng) });
+  if (p.country) q.set('country', p.country);
+  if (p.osm) q.set('osm', p.osm);
+  if (p.bbox) q.set('bbox', p.bbox.join(','));
+  return `place/${q}`;
+};
+
+/** Reads a place back from a link. Anything malformed or out of range is refused. */
+export function placeFromQuery(text: string): PlaceResult | null {
+  const q = new URLSearchParams(text);
+  const name = q.get('name')?.trim().slice(0, 120);
+  const num = (k: string) => (q.get(k)?.trim() ? Number(q.get(k)) : NaN);
+  const lat = num('lat');
+  const lng = num('lng');
+  if (!name || !(Math.abs(lat) <= 90) || !(Math.abs(lng) <= 180)) return null;
+  const osm = q.get('osm') ?? '';
+  const bbox = (q.get('bbox') ?? '').split(',').map(Number);
+  return {
+    name, lat, lng,
+    displayName: q.get('full')?.trim().slice(0, 300) || name,
+    country: q.get('country')?.trim().slice(0, 80) || undefined,
+    osm: /^(node|way|relation)\/\d{1,15}$/.test(osm) ? osm : undefined,
+    bbox: q.get('bbox') && bbox.length === 4 && bbox.every(Number.isFinite) ? (bbox as PlaceResult['bbox']) : undefined,
+  };
 }
