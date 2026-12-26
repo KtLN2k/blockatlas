@@ -14,6 +14,8 @@ import ProjectPage from './pages/ProjectPage';
 import BuilderPage from './pages/BuilderPage';
 import UploadPage from './pages/UploadPage';
 import JoinPage from './pages/JoinPage';
+import MyPlaces from './components/MyPlaces';
+import ReviewPage from './pages/ReviewPage';
 import { Privacy, Terms } from './pages/Legal';
 import { useMe } from './lib/me';
 
@@ -53,7 +55,7 @@ export default function App() {
 
   useEffect(() => {
     const p = route.page === 'project' ? projects.find((x) => x.id === route.id) : undefined;
-    const title = { home: BRAND.tagline, projects: 'Projects', map: 'World map', upload: 'Upload', join: 'Join', privacy: 'Privacy', terms: 'Terms', missing: 'Page not found', project: p?.title ?? 'Project', builder: route.page === 'builder' ? route.name : '', place: route.page === 'place' ? route.place.name : '' }[route.page];
+    const title = { home: BRAND.tagline, projects: 'Projects', map: 'World map', upload: 'Upload', join: 'Join', privacy: 'Privacy', terms: 'Terms', review: 'Review', missing: 'Page not found', project: p?.title ?? 'Project', builder: route.page === 'builder' ? route.name : '', place: route.page === 'place' ? route.place.name : '' }[route.page];
     document.title = route.page === 'home' ? `${BRAND.name}: ${title}` : `${title} · ${BRAND.name}`;
   }, [route, projects]);
 
@@ -69,7 +71,7 @@ export default function App() {
         {route.page === 'project' && <ProjectPage key={route.id} id={route.id} projects={projects} {...like} />}
         {route.page === 'builder' && <BuilderPage name={route.name} profile={profile} projects={projects} {...like} />}
         {route.page === 'upload' && (
-          <UploadPage key={claim?.name ?? ''} profile={profile} claim={claim} onDone={(p) => {
+          <UploadPage profile={profile} claim={claim} onPublished={() => setClaim(null)} onLocal={(p) => {
             const next = [p, ...mine];
             if (!saveMyProjects(next)) return 'This browser has no room left. Remove a screenshot and try again.';
             setMine(next);
@@ -78,7 +80,8 @@ export default function App() {
             return '';
           }} />
         )}
-        {route.page === 'join' && <JoinPage profile={profile} count={mine.length} onSave={(p) => { setProfile(p); saveProfile(p); }} />}
+        {route.page === 'join' && <JoinPage profile={profile} count={mine.length} onSave={(p) => { setProfile(p); saveProfile(p); }}><MyPlaces /></JoinPage>}
+        {route.page === 'review' && <ReviewPage />}
         {route.page === 'privacy' && <Privacy />}
         {route.page === 'terms' && <Terms />}
         {route.page === 'missing' && (
