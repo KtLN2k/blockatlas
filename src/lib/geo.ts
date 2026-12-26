@@ -72,13 +72,12 @@ export function lookAround(place: PlaceResult, projects: Project[]): { exact: Pr
 }
 
 export type SearchOutcome = { places: PlaceResult[] } | { error: string };
-const API = import.meta.env.VITE_API_BASE || '';
 
 /** Asks our own server, only when the visitor submits a search. */
 export async function searchPlaces(query: string, signal?: AbortSignal): Promise<SearchOutcome> {
   const failed = { error: 'Place search is not available right now. Please try again in a moment.' };
   try {
-    const res = await fetch(`${API}/api/geocode?q=${encodeURIComponent(query.trim())}`, { signal });
+    const res = await fetch(`/api/geocode?q=${encodeURIComponent(query.trim())}`, { signal });
     if (!res.headers.get('content-type')?.includes('json')) return failed;
     const data = (await res.json()) as { results?: PlaceResult[]; error?: string };
     return res.ok && data.results ? { places: data.results } : { error: data.error || failed.error };
@@ -93,7 +92,7 @@ export const placePath = (p: PlaceResult) => {
   if (p.country) q.set('country', p.country);
   if (p.osm) q.set('osm', p.osm);
   if (p.bbox) q.set('bbox', p.bbox.join(','));
-  return `place/${q}`;
+  return `place?${q}`;
 };
 
 /** Reads a place back from a link. Anything malformed or out of range is refused. */

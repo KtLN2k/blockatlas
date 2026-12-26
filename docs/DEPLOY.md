@@ -15,7 +15,7 @@
    `blockatlas.pages.dev` is taken by someone else).
 4. Database (makes uploads persist for everyone):
    ```bash
-   npx wrangler d1 create blockatlas
+   npx wrangler d1 create voxely
    ```
    Paste the `database_id` into `wrangler.toml`, uncomment the binding,
    then:
