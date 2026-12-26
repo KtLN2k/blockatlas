@@ -4,6 +4,9 @@ export type Env = {
   DB?: D1Database;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  /** File storage: R2 when it is turned on, otherwise Workers KV. */
+  FILES?: R2Bucket;
+  FILES_KV?: KVNamespace;
   /** Google accounts that become owners when they sign in, separated by commas. */
   OWNER_EMAILS?: string;
 };
