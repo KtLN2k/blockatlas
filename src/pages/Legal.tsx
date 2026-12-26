@@ -16,6 +16,7 @@ const Privacy = () => (
       <li><b>If you only look around:</b> no account, no tracking cookies and no advertising.</li>
       <li><b>If you sign in:</b> the number Google gives us for your account, and the builder name, text, town and colour you choose. We compare your email address once when you sign in, to recognise the site’s owner, and do not store it.</li>
       <li><b>If you upload:</b> your project, pictures and world file. We remove hidden details such as camera data and GPS position from pictures.</li>
+      <li><b>If you report a project:</b> what you write and any contact details you add. Only our reviewers see them.</li>
     </ul>
     <h2>Cookies and browser storage</h2>
     <p>One cookie keeps you signed in, for up to 30 days. A second one lasts ten minutes while you sign in. Your browser may also remember a profile or places you saved before signing in.</p>
