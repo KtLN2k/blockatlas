@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 // Runs the production build on the real Pages runtime with a local database.
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -11,6 +11,14 @@ export default defineConfig({
     launchOptions: { executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] },
     trace: 'retain-on-failure',
   },
+  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.03, animations: 'disabled' } },
+  snapshotPathTemplate: 'tests/visual/{arg}{ext}',
+  projects: [
+    { name: 'desktop' },
+    { name: 'phone', testMatch: /journey|design|quality/, use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 } },
+    // Safari's engine, as on an iPhone. Runs in CI, where it can be installed.
+    ...(process.env.WEBKIT ? [{ name: 'iphone', testMatch: /design|safety/, use: { ...devices['iPhone 14'], launchOptions: {} } }] : []),
+  ],
   webServer: {
     command: 'npm run db:local && npx wrangler pages dev --port 8788 --ip 127.0.0.1 --binding GOOGLE_CLIENT_ID=test-client GOOGLE_CLIENT_SECRET=test-secret',
     url: 'http://localhost:8788',
