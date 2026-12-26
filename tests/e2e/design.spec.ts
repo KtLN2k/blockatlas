@@ -35,7 +35,8 @@ test('the featured cards turn with buttons and keys', async ({ page }) => {
   await expect(page).toHaveURL('/project/hallstatt');
 });
 
-test('a place can be saved in this browser and found again', async ({ page }) => {
+test('while accounts are closed, a place can be saved in this browser and found again', async ({ page }) => {
+  await page.route('**/api/me', (r) => r.fulfill({ json: { user: null, signIn: false } }));
   await page.goto('/join');
   await page.getByLabel('Builder name').fill('Test Builder');
   await page.getByRole('button', { name: 'Create my profile' }).click();
