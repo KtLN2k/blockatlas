@@ -59,7 +59,7 @@ test('a failed search says so', async ({ page }) => {
   await expect(page.getByText('Place search is busy')).toBeVisible();
 });
 
-const PAGES = ['/', '/projects', '/map', '/upload', '/join', '/project/jaffa', '/builder/Voxely', '/place?name=Central+Park&lat=40.78&lng=-73.96'];
+const PAGES = ['/', '/projects', '/map', '/upload', '/join', '/project/jaffa', '/builder/Voxely', '/privacy', '/terms', '/place?name=Central+Park&lat=40.78&lng=-73.96'];
 for (const width of [320, 390, 768, 1024, 1440]) {
   test(`no page scrolls sideways at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });

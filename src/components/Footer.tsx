@@ -18,7 +18,7 @@ export default function Footer() {
         <div className="wrap">
           <Wordmark />
           <p>{BRAND.name} is an independent community showcase. It is not affiliated with Minecraft, Mojang or Microsoft. Artwork is original. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>.</p>
-          <nav aria-label="Footer"><a {...link('projects')}>Projects</a><a {...link('map')}>Map</a><a {...link('join')}>Join</a></nav>
+          <nav aria-label="Footer"><a {...link('projects')}>Projects</a><a {...link('map')}>Map</a><a {...link('terms')}>Terms</a><a {...link('privacy')}>Privacy</a></nav>
         </div>
       </div>
     </footer>

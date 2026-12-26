@@ -1,8 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { MeProvider } from './lib/me';
 import { upgradeOldLink } from './lib/router';
 import './styles.css';
 
 upgradeOldLink();
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+createRoot(document.getElementById('root')!).render(<StrictMode><MeProvider><App /></MeProvider></StrictMode>);
