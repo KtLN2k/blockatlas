@@ -28,12 +28,14 @@ export default function PlacePicker({ place, area, projects, invalid, onPick, on
     if (place) chosen.current?.focus({ preventScroll: true }); else box.current?.querySelector('input')?.focus();
   }, [place]);
 
+  // The name at a pin is the map's guess, so the builder can put it right.
+  const [guessed, setGuessed] = useState(false);
   const use = async (lat: number, lng: number) => {
     setBusy(true); setError('');
     const out = await placeAt(lat, lng);
     setBusy(false);
     // The name comes from the map, the spot stays where the pin is.
-    if ('places' in out && out.places[0]) return onPick({ ...out.places[0], lat, lng, bbox: undefined });
+    if ('places' in out && out.places[0]) { setGuessed(true); return onPick({ ...out.places[0], lat, lng, bbox: undefined }); }
     setError('places' in out ? 'The map has no name for this spot.' : 'We could not ask the map for a name.');
     setSelf({ lat, lng, name: '', country: '' });
   };
@@ -44,7 +46,8 @@ export default function PlacePicker({ place, area, projects, invalid, onPick, on
     const built = lookAround(place, projects).exact.length;
     return (
       <>
-        <div className="chosen" tabIndex={-1} ref={chosen} role="group" aria-label={`Chosen place: ${place.displayName}`}><Icon name="pin" size={22} /><div><strong>{place.name}</strong><span>{place.displayName}</span></div><button type="button" className="btn light small" onClick={() => { onPick(null); setWay('name'); setPin(null); setSelf(null); s.type(''); }}>Change</button></div>
+        <div className="chosen" tabIndex={-1} ref={chosen} role="group" aria-label={`Chosen place: ${place.displayName}`}><Icon name="pin" size={22} /><div><strong>{place.name}</strong><span>{place.displayName}</span></div><button type="button" className="btn light small" onClick={() => { onPick(null); setGuessed(false); setWay('name'); setPin(null); setSelf(null); s.type(''); }}>Change</button></div>
+        {guessed && <div className="ways"><button type="button" className="text-link" onClick={() => { setSelf({ lat: place.lat, lng: place.lng, name: '', country: place.country ?? '' }); setGuessed(false); setError(''); onPick(null); }}>Is it called something else?</button></div>}
         <LazyMap key={`${at.lat},${at.lng}`} projects={[]} focus={{ ...at, zoom: isArea(at.lat, at.lng) ? 13 : 15 }} open={[{ ...place, ...at }]} height={220} quiet />
         {built > 0 && <p className="soft">Somebody has built this place already. Yours is welcome too: a place can have more than one build.</p>}
         <label className="check"><input type="checkbox" checked={area || forced} disabled={forced} onChange={(e) => onArea(e.target.checked)} /><span><b>This is a private home or a school.</b> {forced ? 'The map says so, so we show only the area, about a kilometre wide.' : 'Then we show only the area, about a kilometre wide. Exact homes and schools are not allowed.'}</span></label>
@@ -53,7 +56,7 @@ export default function PlacePicker({ place, area, projects, invalid, onPick, on
   }
   if (self) return (
     <>
-      <p className="soft">{error} Tell us what it is.</p>
+      <p className="soft">{error} What is this place called?</p>
       <div className="row"><label>Name of the place<input value={self.name} maxLength={80} onChange={(e) => setSelf({ ...self, name: e.target.value })} autoFocus /></label><label>Country<input value={self.country} maxLength={60} onChange={(e) => setSelf({ ...self, country: e.target.value })} /></label></div>
       <div className="actions"><button type="button" className="btn dark small" disabled={!self.name.trim() || !self.country.trim()} onClick={() => onPick({ name: self.name.trim(), displayName: `${self.name.trim()}, ${self.country.trim()}`, lat: self.lat, lng: self.lng, country: self.country.trim() })}>Use this place</button><button type="button" className="btn light small" onClick={() => setSelf(null)}>Go back</button></div>
     </>

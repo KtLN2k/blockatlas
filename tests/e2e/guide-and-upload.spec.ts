@@ -169,6 +169,13 @@ test('a place can be chosen with a tap on the map or by its coordinates', async 
   await expect(page.getByText('nobody has built it here')).toHaveCount(0);
   await use.click();
   await expect(page.getByRole('group', { name: /^Chosen place: Somewhere/ })).toBeVisible();
+  // The map can guess wrong, for example the district instead of the tower in it.
+  await page.getByRole('button', { name: 'Is it called something else?' }).click();
+  await expect(page.getByLabel('Name of the place')).toBeFocused();
+  await page.getByLabel('Name of the place').fill('Little tower');
+  await expect(page.getByLabel('Country')).toHaveValue('Fiji');
+  await page.getByRole('button', { name: 'Use this place' }).click();
+  await expect(page.getByRole('group', { name: 'Chosen place: Little tower, Fiji' })).toBeFocused();
   await page.getByRole('button', { name: 'Change', exact: true }).click();
   await page.getByRole('button', { name: 'Type coordinates' }).click();
   await page.getByLabel('Latitude').fill('95');
