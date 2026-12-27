@@ -76,7 +76,10 @@ def hero():
     m = Image.fromarray(np.dstack([np.clip(color, 0, 255), alpha * 255]).astype(np.uint8), 'RGBA')
     m = m.crop(m.getchannel('A').getbbox())
     for w in (720, 1440):
-        m.resize((w, round(m.height * w / m.width)), Image.LANCZOS).save(OUT / f'src/art/campus-{w}.webp', quality=86, method=6)
+        small = np.asarray(m.resize((w, round(m.height * w / m.width)), Image.LANCZOS)).copy()
+        # Fully transparent pixels get the page colour, so no viewer can show them as black.
+        small[small[..., 3] == 0, :3] = (247, 246, 236)
+        Image.fromarray(small, 'RGBA').save(OUT / f'src/art/campus-{w}.webp', quality=86, method=6, exact=True)
     print('hero', m.size)
 
 
