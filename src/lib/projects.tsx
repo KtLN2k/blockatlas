@@ -12,7 +12,6 @@ type Shared = {
   /** The list could not be loaded; what is shown may be incomplete. */
   offline: boolean;
   reload: () => Promise<void>;
-  saveLocal: (p: Project) => boolean;
   removeLocal: (id: string) => void;
   like: (p: Project) => Promise<void>;
 };
@@ -35,7 +34,6 @@ export function ProjectsProvider({ children }: { children: ReactNode }) {
     loading: state === 'loading',
     offline: state === 'offline',
     reload,
-    saveLocal: (p) => { const next = [p, ...local]; if (!saveMyProjects(next)) return false; setLocal(next); return true; },
     removeLocal: (id) => { const next = local.filter((p) => p.id !== id); saveMyProjects(next); setLocal(next); },
     like: async (p) => {
       if (!me?.name) return go('join');

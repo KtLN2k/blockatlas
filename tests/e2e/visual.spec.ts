@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 // Compares each page with an approved picture in tests/visual. After a wanted
 // change, look at the new pictures and run: npx playwright test visual -u
-const PAGES = { home: '/', projects: '/projects', map: '/map', upload: '/upload', join: '/join', project: '/project/shenzhen-middle-school', open: '/place?name=Central+Park&full=Central+Park,+New+York&lat=40.7829&lng=-73.9654' };
+const PAGES = { home: '/', projects: '/projects', map: '/map', upload: '/upload', guide: '/guide?for=builders', join: '/join', project: '/project/shenzhen-middle-school', open: '/place?name=Central+Park&full=Central+Park,+New+York&lat=40.7829&lng=-73.9654' };
 
 for (const [size, width] of [['desktop', 1440], ['phone', 390]] as const) {
   // The dark setting is compared with the same pictures: the design is light everywhere.

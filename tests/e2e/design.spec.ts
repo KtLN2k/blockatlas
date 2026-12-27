@@ -1,13 +1,11 @@
 import { BRAND } from '../../src/lib/brand';
-import { writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { zip } from '../unit/zip';
 
 test.beforeEach(async ({ page }) => { await page.route('https://tile.openstreetmap.org/**', (r) => r.abort()); });
 
 test('the home page has everything the mockup has', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('navigation', { name: 'Main', includeHidden: true }).getByRole('link', { includeHidden: true })).toHaveText(['Home', 'Projects', 'Map', 'Upload', 'Join']);
+  await expect(page.getByRole('navigation', { name: 'Main', includeHidden: true }).getByRole('link', { includeHidden: true })).toHaveText(['Home', 'Projects', 'Map', 'Upload', 'Join', 'How it works']);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(BRAND.name);
   await expect(page.getByText('Pinned on the world map')).toBeVisible();
   await expect(page.getByRole('link', { name: /Shenzhen, China/ })).toBeVisible();
@@ -38,34 +36,6 @@ test('the featured cards turn with buttons and keys', async ({ page }) => {
   await expect(page).toHaveURL('/project/southeast-university');
 });
 
-test('while accounts are closed, a place can be saved in this browser and found again', async ({ page }, info) => {
-  const world = info.outputPath('park.zip');
-  writeFileSync(world, zip(['Park/level.dat', 'Park/region/r.0.0.mca']));
-  await page.route('**/api/me', (r) => r.fulfill({ json: { user: null, signIn: false } }));
-  await page.goto('/upload');
-  await page.getByLabel('Which real place is it?').fill('Central Park');
-  await page.getByRole('button', { name: /^Central Park/ }).click();
-  const save = page.getByRole('button', { name: 'Save my draft' });
-  await save.click();
-  await expect(page.getByRole('alert')).toContainText('screenshot taken inside Minecraft');
-  await page.setInputFiles('input[accept*="image"]', 'public/builds/beijing-1-1600.webp');
-  await expect(page.getByAltText('Screenshot 1')).toBeVisible();
-  await save.click();
-  await expect(page.getByRole('alert')).toContainText('world or schematic file');
-  await page.setInputFiles('input[accept*=".zip"]', world);
-  await expect(page.getByText('park.zip')).toBeVisible();
-  await save.click();
-  await expect(page.getByRole('alert')).toContainText('your own build');
-  await page.getByRole('checkbox', { name: /my own Minecraft build/ }).check();
-  await save.click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Central Park' })).toBeVisible();
-  await expect(page.getByText('park.zip')).toBeVisible();
-  await page.reload();
-  await expect(page.getByRole('heading', { level: 1, name: 'Central Park' })).toBeVisible();
-  await page.goto('/place?name=Central+Park&lat=40.7829&lng=-73.9654');
-  await expect(page.getByRole('heading', { name: 'Built here' })).toBeVisible();
-});
-
 test('every build shown can be downloaded, and the site says whose it is', async ({ page, request }) => {
   await page.goto('/projects');
   const links = page.locator('.card a.has-world');
@@ -89,7 +59,7 @@ test('every build shown can be downloaded, and the site says whose it is', async
 test('the site says what it is, and leads to places nobody has built', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText(BRAND.slogan)).toBeVisible();
-  await page.getByRole('link', { name: `What ${BRAND.name} is` }).click();
+  await page.getByRole('contentinfo').getByRole('link', { name: 'About' }).click();
   await expect(page).toHaveURL('/about');
   for (const q of [`Is ${BRAND.name} a Minecraft server or a game?`, 'How is this different from BuildTheEarth?']) await expect(page.getByRole('heading', { name: q })).toBeVisible();
   await page.goto('/map');

@@ -27,18 +27,22 @@ export type MapProps = {
   open?: PlaceResult[];
   onOpenPlace?: (p: PlaceResult) => void;
   height?: number;
+  /** Lets the visitor put a pin: called with the spot that was tapped. */
+  onPick?: (lat: number, lng: number, zoom: number) => void;
+  /** Pins only mark a spot: no words about built or open, and a tap goes through to the map. */
+  quiet?: boolean;
 };
 
 /**
  * OpenStreetMap with a pin per build and per open place. One finger scrolls the
  * page and two move the map, so nobody pushes a place out of sight by accident.
  */
-export default function MapView({ projects, onOpen, focus, open = [], onOpenPlace, height }: MapProps) {
+export default function MapView({ projects, onOpen, focus, open = [], onOpenPlace, height, onPick, quiet }: MapProps) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const home = useRef<() => void>(() => {});
-  const act = useRef({ onOpen, onOpenPlace });
-  act.current = { onOpen, onOpenPlace };
+  const act = useRef({ onOpen, onOpenPlace, onPick });
+  act.current = { onOpen, onOpenPlace, onPick };
   const [moved, setMoved] = useState(false);
   const [hint, setHint] = useState(false);
   const [tiles, setTiles] = useState<'waiting' | 'ready' | 'missing'>('waiting');
@@ -49,6 +53,7 @@ export default function MapView({ projects, onOpen, focus, open = [], onOpenPlac
     const m = L.map(box.current!, { zoomControl: false, scrollWheelZoom: false, dragging: !touch, minZoom: 0, zoomSnap: 0.1, zoomDelta: 1, maxBounds: [[-85, -220], [85, 220]], maxBoundsViscosity: 0.8 });
     m.fitBounds(WORLD, { animate: false });
     L.control.zoom({ position: 'bottomleft' }).addTo(m);
+    m.on('click', (e) => { const at = e.latlng.wrap(); act.current.onPick?.(at.lat, at.lng, m.getZoom()); });
     m.attributionControl.setPrefix(false);
     const layer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 18 });
     let loaded = 0;
@@ -74,6 +79,7 @@ export default function MapView({ projects, onOpen, focus, open = [], onOpenPlac
     const layer = L.layerGroup().addTo(m);
     const button = (words: string, run: () => void) => { const b = el('button', 'popup-open', words) as HTMLButtonElement; b.type = 'button'; b.onclick = run; return b; };
     for (const p of open) {
+      if (quiet) { L.marker([p.lat, p.lng], { icon: pinIcon(true), alt: p.name, interactive: false, keyboard: false }).addTo(layer); continue; }
       const pop = el('div', 'popup', el('strong', '', p.name), el('span', '', 'Open: nobody has built it here yet.'), ...(act.current.onOpenPlace ? [button('See this place', () => act.current.onOpenPlace?.(p))] : []));
       L.marker([p.lat, p.lng], { icon: pinIcon(true), title: `${p.name}, open`, alt: `${p.name}, open` }).addTo(layer).bindPopup(pop);
     }
@@ -100,7 +106,7 @@ export default function MapView({ projects, onOpen, focus, open = [], onOpenPlac
 
   return (
     <figure className={`map-frame${focus ? '' : ' world'}`}>
-      <div className="map-box">
+      <div className={`map-box${onPick ? ' picking' : ''}`}>
         <div ref={box} className="map" style={height ? { height } : undefined} role="application" aria-label={focus?.name ? `Map around ${focus.name}` : 'World map of builds and open places'} data-tiles={tiles} />
         {hint && <p className="map-hint" aria-hidden="true">Use two fingers to move the map</p>}
         {moved && <button type="button" className="btn dark small map-home" onClick={() => home.current()}>{focus ? <><Icon name="pin" size={16} /> Back to {focus.name ?? 'the pin'}</> : 'Show the whole world'}</button>}

@@ -2,6 +2,7 @@
 // at most one request per second for the whole app, cache results, identify
 // the app, and show attribution. All of that is enforced here.
 import { BRAND } from '../src/lib/brand';
+import { AREA_ONLY } from '../src/lib/file';
 import { haversineKm, knownPlaces, plain } from '../src/lib/geo';
 import { useLimit } from './ratelimit';
 
@@ -20,7 +21,7 @@ export type Place = {
 
 type NominatimItem = {
   display_name?: string; lat?: string; lon?: string; type?: string; name?: string;
-  osm_type?: string; osm_id?: number; boundingbox?: string[]; address?: { country?: string };
+  osm_type?: string; osm_id?: number; boundingbox?: string[]; address?: { country?: string; road?: string; suburb?: string; village?: string; town?: string; city?: string };
 };
 
 export const PER_VISITOR = { name: 'search', max: 20, windowSec: 60 };
@@ -38,7 +39,7 @@ export function toPlaces(items: unknown): Place[] {
     if (!it.display_name || !Number.isFinite(lat) || !Number.isFinite(lng)) return [];
     const box = (it.boundingbox ?? []).map(Number);
     return [{
-      name: it.name || it.display_name.split(',')[0],
+      name: it.name || it.address?.road || it.address?.suburb || it.address?.village || it.address?.town || it.address?.city || it.display_name.split(',')[0],
       displayName: it.display_name,
       lat, lng,
       type: it.type,
@@ -56,8 +57,8 @@ const pause: Sleep = (ms) => new Promise<void>((r) => setTimeout(r, ms));
 const SERVER = 'https://nominatim.openstreetmap.org';
 
 /** One question to OpenStreetMap: from the cache when possible, otherwise in the shared queue. */
-async function ask(db: D1Database | undefined, key: string, path: string, params: Record<string, string>, fetcher: typeof fetch, sleep: Sleep, server = SERVER): Promise<GeocodeResult> {
-  if (db) {
+async function ask(db: D1Database | undefined, key: string | null, path: string, params: Record<string, string>, fetcher: typeof fetch, sleep: Sleep, server = SERVER): Promise<GeocodeResult> {
+  if (db && key) {
     const hit = await db
       .prepare(`SELECT results FROM geocode_cache WHERE query = ? AND created_at > datetime('now', '-${KEEP_DAYS} days')`)
       .bind(key).first<{ results: string }>();
@@ -79,7 +80,7 @@ async function ask(db: D1Database | undefined, key: string, path: string, params
     if (!res.ok) return { error: 'unavailable' };
     const data: unknown = await res.json();
     const places = toPlaces(Array.isArray(data) ? data : [data]);
-    if (db) {
+    if (db && key) {
       await db.prepare(`INSERT INTO geocode_cache (query, results) VALUES (?, ?)
         ON CONFLICT(query) DO UPDATE SET results = excluded.results, created_at = datetime('now')`)
         .bind(key, JSON.stringify(places)).run();
@@ -93,9 +94,11 @@ async function ask(db: D1Database | undefined, key: string, path: string, params
 export const geocode = (db: D1Database | undefined, query: string, fetcher: typeof fetch = fetch, sleep: Sleep = pause): Promise<GeocodeResult> =>
   ask(db, query.toLowerCase(), 'search', { limit: '6', q: query }, fetcher, sleep);
 
+/** What stands at a pin that somebody put on the map. It may be their home, so neither the spot nor the answer is kept. */
+export const whatIsAt = (env: { DB?: D1Database; NOMINATIM?: string }, lat: number, lng: number, fetcher: typeof fetch = fetch, sleep: Sleep = pause): Promise<GeocodeResult> =>
+  ask(env.DB, null, 'reverse', { lat: String(lat), lon: String(lng), zoom: '17' }, fetcher, sleep, env.NOMINATIM);
+
 type Spot = { place: string; country: string; lat: number; lng: number; osm: string | null };
-/** Kinds of places on the map that are pinned to their area only: homes, and schools that children go to. */
-const AREA_ONLY = /^(school|kindergarten|childcare|house|detached|semidetached_house|terrace|residential|apartments|bungalow|farm|dormitory|orphanage)$/;
 /** Two decimals are about a kilometre. The exact spot is never stored. */
 export const toArea = (s: { lat: number; lng: number }) => ({ lat: Math.round(s.lat * 100) / 100, lng: Math.round(s.lng * 100) / 100 });
 /**

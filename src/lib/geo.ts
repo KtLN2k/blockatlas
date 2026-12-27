@@ -78,14 +78,17 @@ export function lookAround(place: PlaceResult, projects: Project[]): { exact: Pr
   return { exact: exact.map(({ p }) => p), inside, nearby: rest.filter((x) => !inside.includes(x)).slice(0, 3) };
 }
 
+/** Where a point stands on src/art/world.svg, in percent. Same bounds as tools/maps/draw.mjs. */
+const north = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+export const onWorld = (p: { lat: number; lng: number }) => ({ left: `${(p.lng + 180) / 3.6}%`, top: `${(100 * (north(76) - north(p.lat))) / (north(76) - north(-56))}%` });
+
 export type SearchOutcome = { places: PlaceResult[] } | { error: string };
 
-/** Asks our own server, only when the visitor submits a search. */
-export async function searchPlaces(query: string, signal?: AbortSignal): Promise<SearchOutcome> {
+async function askPlaces(query: string, signal?: AbortSignal): Promise<SearchOutcome> {
   const failed = { error: 'Place search is not available right now. Please try again in a moment.' };
   try {
     const patience = AbortSignal.timeout(20_000);
-    const res = await fetch(`/api/geocode?q=${encodeURIComponent(query.trim())}`, { signal: signal ? AbortSignal.any([signal, patience]) : patience });
+    const res = await fetch(`/api/geocode?${query}`, { signal: signal ? AbortSignal.any([signal, patience]) : patience });
     if (!res.headers.get('content-type')?.includes('json')) return failed;
     const data = (await res.json()) as { results?: PlaceResult[]; error?: string };
     return res.ok && data.results ? { places: data.results } : { error: data.error || failed.error };
@@ -94,6 +97,10 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
     return failed;
   }
 }
+/** Asks our own server, only when the visitor submits a search. */
+export const searchPlaces = (query: string, signal?: AbortSignal) => askPlaces(`q=${encodeURIComponent(query.trim())}`, signal);
+/** What stands at a pin on the map. */
+export const placeAt = (lat: number, lng: number) => askPlaces(`at=${lat.toFixed(5)},${lng.toFixed(5)}`);
 
 export const placePath = (p: PlaceResult) => {
   const q = new URLSearchParams({ name: p.name, full: p.displayName, lat: String(p.lat), lng: String(p.lng) });

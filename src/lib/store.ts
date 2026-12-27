@@ -32,9 +32,3 @@ export async function shrinkImage(file: File, max = 1600): Promise<Blob> {
   bitmap.close();
   return new Promise((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error('unreadable image'))), 'image/jpeg', 0.84));
 }
-export const toDataUrl = (blob: Blob) => new Promise<string>((ok, no) => {
-  const r = new FileReader();
-  r.onload = () => ok(r.result as string);
-  r.onerror = () => no(r.error);
-  r.readAsDataURL(blob);
-});

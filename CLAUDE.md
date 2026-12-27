@@ -30,15 +30,16 @@ those would break links or need a move. Do not buy a domain.
 - Hero: a real Minecraft build floats on the page with a slow hover and a soft
   shadow. Never a box or card behind it. On phones and tablets it is one solid picture
   (`campus-phone.webp`): nothing see-through may lie behind or over text there.
-- The hero is calm: name, tagline, one sentence, one soft pill "Find a real place…", two quiet
-  lines. No search field, no buttons, no chips there. Search, examples and filters live on
+- The hero is calm: name, tagline, one sentence, one soft pill "Find a real place…" with the quiet
+  link "How it works" beside it, two quiet lines. No search field, no buttons, no chips there. Search, examples and filters live on
   `/projects` (`?find=1` puts the cursor in the field).
 - Phones have a header of one row with a menu, and the pill on the first screen.
 - Motion (`src/lib/motion.ts`): featured cards take turns, parts rise into view, the hero
   leans a little after the mouse. Move only transform, translate and opacity. Nothing is
   hidden before the first scroll. Words never fade in, cards rise once per visit, and the
   pause button stops everything that moves. Honour prefers-reduced-motion.
-- Five main pages: Home, Projects, Map, Upload, Join.
+- Five main pages: Home, Projects, Map, Upload, Join. The guide `/guide` (`?for=builders`) is reached
+  from the hero, the phone menu and the footer; the desktop menu keeps the five of the mockup.
 - Mobile first, no sideways scrolling at 320 px.
 
 ## Stack
@@ -67,6 +68,13 @@ Browsing is free without an account. Never store passwords. Uploads need an
 account, the approval queue and rate limits. Form and server both require at least
 one screenshot, a file that really holds a Minecraft world or schematic
 (`src/lib/worldfile.ts`), and the builder's confirmation.
+
+Uploading is five small steps (`src/pages/UploadPage.tsx`): place, pictures, file, name, check. One
+question on each, everything that can be guessed is filled in, errors stand beside the field. The
+draft with its pictures and file saves itself in the browser (`src/lib/draft.ts`); Google sign-in
+comes only on the last step, and only when accounts are open. While they are closed the steps are a
+dry run that ends with "Your draft is ready" and says that nothing was sent. The end screen promises
+no review time.
 
 No automatic check can tell that a picture comes from the game; a person decides that.
 Drafts are the only state that accepts files, and the insert itself checks it: nothing

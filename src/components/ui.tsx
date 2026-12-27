@@ -14,6 +14,7 @@ const PATHS: Record<string, ReactNode> = {
   heart: <path d="M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.4c0 6.2-8.5 11.1-8.5 11.1Z" />,
   cube: <path d="M12 3 4 7.5v9L12 21l8-4.5v-9ZM4 7.5l8 4.5 8-4.5M12 12v9" />,
   map: <path d="m3.5 6.5 5.5-2.5 6 2.5 5.5-2.5v13.5L15 20l-6-2.5L3.5 20ZM9 4v13.5M15 6.5V20" />,
+  camera: <><path d="M4 8.500h3.500L9 6h6l1.500 2.500H20v10.500H4Z" /><circle cx="12" cy="13.300" r="3.200" /></>,
   flag: <path d="M5.500 21V4M5.500 5h11.500l-2 4 2 4H5.500" />,
   menu: <path d="M4 7.500h16M4 12h16M4 16.500h16" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,

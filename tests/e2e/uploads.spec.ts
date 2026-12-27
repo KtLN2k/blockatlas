@@ -3,21 +3,10 @@ import { writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { zip } from '../unit/zip';
 import { signInAs, sql } from './people';
+import { fillIn, next } from './wizard';
 
 const block = (page: Page) => page.route('https://tile.openstreetmap.org/**', (r) => r.abort());
 test.beforeEach(({ page }) => block(page));
-
-async function fillIn(page: Page, title: string, worldPath: string) {
-  await page.goto('/upload');
-  await page.getByLabel('Which real place is it?').fill('Central Park');
-  await page.getByRole('button', { name: /^Central Park/ }).click();
-  await page.getByLabel('Project title').fill(title);
-  await page.setInputFiles('input[accept*="image"]', ['tests/unit/shot.jpg', 'public/builds/beijing-1-1600.webp']);
-  await expect(page.getByAltText('Screenshot 2')).toBeVisible();
-  await page.getByLabel('Story').fill('Every path and pond, built over one winter.');
-  await page.setInputFiles('input[accept*=".zip"]', worldPath);
-  await page.getByRole('checkbox', { name: /my own Minecraft build/ }).check();
-}
 
 test('upload, review, publish, download, report and remove', async ({ page, browser, baseURL }, info) => {
   const title = `Central Park ${Date.now().toString(36)}`;
@@ -25,8 +14,8 @@ test('upload, review, publish, download, report and remove', async ({ page, brow
   writeFileSync(worldPath, zip([`Park/${randomUUID()}`, 'Park/level.dat', 'Park/region/r.0.0.mca']));
   const builder = await signInAs(page.context());
 
-  await fillIn(page, title, worldPath);
-  await page.getByRole('button', { name: 'Send for review' }).click();
+  await fillIn(page, title, worldPath, { story: 'Every path and pond, built over one winter.' });
+  await page.getByRole('button', { name: 'Send it' }).click();
   await expect(page.getByRole('heading', { name: 'Your place is in review.' })).toBeVisible();
   const mine = (await (await page.request.get('/api/me/projects')).json()).projects[0];
   expect(mine).toMatchObject({ title, status: 'pending' });
@@ -98,21 +87,29 @@ test('upload, review, publish, download, report and remove', async ({ page, brow
 test('only real Minecraft files and screenshots get past the form', async ({ page }, info) => {
   await signInAs(page.context());
   const file = (name: string, data: Uint8Array | string) => { const p = info.outputPath(name); writeFileSync(p, data); return p; };
-  await fillIn(page, 'Bad world', file('bad.zip', zip(['level.dat', 'region/r.0.0.mca', 'virus.exe'])));
+  await page.goto('/upload');
+  await page.getByLabel('Name of the real place').fill('Central Park');
+  await page.getByRole('button', { name: /^Central Park/ }).first().click();
+  await next(page);
   const problem = page.getByRole('alert');
-  await expect(problem).toContainText('virus.exe');
-  for (const [name, data, words] of [['photos.zip', zip(['a.png']), 'no Minecraft world'], ['luanti.zip', zip(['w/map.sqlite', 'w/world.mt']), 'no Minecraft world'], ['fake.schem', 'not a schematic', 'schematic']] as const) {
-    await page.setInputFiles('input[accept*=".zip"]', file(name, data));
+  const pictures = page.getByLabel('Add screenshots from Minecraft');
+  for (const [picture, words] of [['tests/unit/with-gps.jpg', 'photo from a camera'], ['public/favicon.png', 'too small'], [file('notes.png', 'not a picture'), 'not a picture']]) {
+    await pictures.setInputFiles(picture);
+    await expect(problem, picture).toContainText(words);
+  }
+  await next(page);
+  await expect(problem).toContainText('Add at least one screenshot');
+  await pictures.setInputFiles('tests/unit/shot.jpg');
+  await expect(page.getByAltText('Screenshot 1')).toBeVisible();
+  await next(page);
+  for (const [name, data, words] of [['bad.zip', zip(['level.dat', 'region/r.0.0.mca', 'virus.exe']), 'virus.exe'], ['photos.zip', zip(['a.png']), 'no Minecraft world'], ['luanti.zip', zip(['w/map.sqlite', 'w/world.mt']), 'no Minecraft world'], ['fake.schem', 'not a schematic', 'schematic']] as const) {
+    await page.getByLabel('Add the world or schematic').setInputFiles(file(name, data));
     await expect(problem, name).toContainText(words);
   }
-  await page.setInputFiles('input[accept*="image"]', 'tests/unit/with-gps.jpg');
-  await expect(problem).toContainText('photo from a camera');
-  await page.setInputFiles('input[accept*="image"]', 'public/favicon.png');
-  await expect(problem).toContainText('too small');
-  await page.getByRole('button', { name: 'Send for review' }).click();
-  await expect(problem).toContainText('Add the world or schematic file');
+  await next(page);
+  await expect(problem).toContainText('Add the world or schematic');
+  await expect(page.getByText('Step 3 of 5', { exact: true })).toBeVisible();
   expect((await (await page.request.get('/api/me/projects')).json()).projects).toEqual([]);
-  await expect(page.getByLabel('Project title')).toHaveValue('Bad world');
 });
 
 test('the server keeps the same rules when the form is skipped', async ({ browser, baseURL }) => {
@@ -178,7 +175,7 @@ test('deleting an account takes its places along', async ({ page, browser, baseU
   writeFileSync(world, zip(['level.dat', 'region/r.0.0.mca']));
   await signInAs(page.context(), 'owner');
   await fillIn(page, 'Short lived', world);
-  await page.getByRole('button', { name: 'Send for review' }).click();
+  await page.getByRole('button', { name: 'Send it' }).click();
   await expect(page.getByRole('heading', { name: 'It’s on the map.' })).toBeVisible();
   const [p] = (await (await page.request.get('/api/me/projects')).json()).projects;
   await page.request.delete('/api/me', { headers: { origin: baseURL! } });

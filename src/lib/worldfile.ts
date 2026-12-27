@@ -67,3 +67,12 @@ async function isSchematic(b: Uint8Array<ArrayBuffer>): Promise<boolean> {
   } catch { /* not a gzip file after all */ }
   return false;
 }
+
+/** Which edition a file that passed the check belongs to, or null when it cannot be told. */
+export function editionOf(name: string, b: Uint8Array): 'Minecraft Java' | 'Minecraft Bedrock' | null {
+  if (/\.mcworld$/i.test(name)) return 'Minecraft Bedrock';
+  if (SCHEMATIC.test(name)) return 'Minecraft Java';
+  // The list of names stands at the end of a zip. Java keeps region files, Bedrock a folder called db.
+  const names = new TextDecoder('latin1').decode(b.subarray(Math.max(0, b.length - 4 * MB)));
+  return /\.mca|\.mcr/i.test(names) ? 'Minecraft Java' : /(^|[^a-z])db\/[\w-]+/i.test(names) ? 'Minecraft Bedrock' : null;
+}

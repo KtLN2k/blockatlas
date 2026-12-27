@@ -5,7 +5,7 @@ import { signInAs, sql } from './people';
 
 test.beforeEach(async ({ page }) => { await page.route('https://tile.openstreetmap.org/**', (r) => r.abort()); });
 
-const PAGES = ['/', '/projects', '/map', '/upload', '/join', '/project/shenzhen-middle-school', '/builder/FORMS%20team', '/privacy', '/terms', '/copyright', '/credits', '/about', '/rules', '/contact', '/place?name=Central+Park&lat=40.78&lng=-73.96', '/nope'];
+const PAGES = ['/', '/projects', '/map', '/upload', '/join', '/project/shenzhen-middle-school', '/builder/FORMS%20team', '/privacy', '/terms', '/copyright', '/credits', '/about', '/guide', '/guide?for=builders', '/rules', '/contact', '/place?name=Central+Park&lat=40.78&lng=-73.96', '/nope'];
 for (const [size, width] of [['desktop', 1280], ['phone', 390]] as const) {
   test(`every page passes the accessibility check on a ${size}`, async ({ page }) => {
     test.setTimeout(90_000);

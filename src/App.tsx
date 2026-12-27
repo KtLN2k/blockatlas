@@ -25,6 +25,7 @@ const JoinPage = lazy(() => import('./pages/JoinPage'));
 const ReviewPage = lazy(() => import('./pages/ReviewPage'));
 const BuilderPage = lazy(() => import('./pages/BuilderPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
+const GuidePage = lazy(() => import('./pages/GuidePage'));
 const Legal = lazy(() => import('./pages/Legal'));
 
 const NAV = [['home', '', 'Home'], ['projects', 'projects', 'Projects'], ['map', 'map', 'Map'], ['upload', 'upload', 'Upload'], ['join', 'join', 'Join']] as const;
@@ -53,6 +54,7 @@ function Header({ page, name, waiting }: { page: Route['page']; name: string | n
         <button type="button" className="menu-button" aria-expanded={menu} aria-controls="main-menu" onClick={() => setMenu(!menu)}><Icon name={menu ? 'close' : 'menu'} size={20} /> Menu</button>
         <nav id="main-menu" aria-label="Main" className={menu ? 'shown' : ''}>
           {NAV.map(([id, path, label]) => <a key={id} className={page === id ? 'active' : ''} aria-current={page === id ? 'page' : undefined} {...link(path)} onClick={(e) => { setMenu(false); link(path).onClick(e); }}>{id === 'join' && name ? 'Me' : label}{(id === 'upload' || id === 'join') && !open && <small className="nav-soon"> soon</small>}{id === 'join' && waiting > 0 && <b className="count">{waiting}<span className="sr-only"> waiting for review</span></b>}</a>)}
+          <a className={`nav-more${page === 'guide' ? ' active' : ''}`} aria-current={page === 'guide' ? 'page' : undefined} {...link('guide')} onClick={(e) => { setMenu(false); link('guide').onClick(e); }}>How it works</a>
         </nav>
         {open ? <a className="btn dark small header-cta" {...link('upload')}>Upload a build <Icon name="arrow" size={16} /></a> : page === 'map' ? <a className="btn dark small header-cta" {...link('projects')}>See the builds <Icon name="arrow" size={16} /></a>
           : <a className="btn dark small header-cta" {...link('map')}>Open the map <Icon name="arrow" size={16} /></a>}
@@ -65,13 +67,13 @@ export default function App() {
   const location = useLocation();
   const route = useMemo(() => { const url = new URL(location, window.location.origin); return parse(url.pathname, url.search); }, [location]);
   const { me, waiting } = useMe();
-  const { projects, loading, offline, reload, saveLocal } = useProjects();
+  const { projects, loading, offline, reload } = useProjects();
   const [profile] = useState(loadProfile);
   const [claim, setClaim] = useState<PlaceResult | null>(null);
 
   useEffect(() => {
     const p = route.page === 'project' ? projects.find((x) => x.id === route.id) : undefined;
-    const title = { home: BRAND.tagline, projects: 'Projects', map: 'World map', upload: 'Upload', join: 'Join', privacy: 'Privacy', terms: 'Terms', copyright: 'Copyright', credits: 'Credits', about: 'About', rules: 'Upload rules', contact: 'Contact', review: 'Review', missing: 'Page not found', project: p?.title ?? 'Project', builder: route.page === 'builder' ? route.name : '', place: route.page === 'place' ? route.place.name : '' }[route.page];
+    const title = { home: BRAND.tagline, projects: 'Projects', map: 'World map', upload: 'Upload', join: 'Join', privacy: 'Privacy', terms: 'Terms', copyright: 'Copyright', credits: 'Credits', about: 'About', rules: 'Upload rules', guide: 'How it works', contact: 'Contact', review: 'Review', missing: 'Page not found', project: p?.title ?? 'Project', builder: route.page === 'builder' ? route.name : '', place: route.page === 'place' ? route.place.name : '' }[route.page];
     document.title = route.page === 'home' ? `${BRAND.name}: ${title}` : `${title} · ${BRAND.name}`;
   }, [route, projects]);
 
@@ -101,15 +103,11 @@ export default function App() {
         {route.page === 'project' && <ProjectPage key={route.id} id={route.id} />}
         {route.page === 'builder' && <BuilderPage name={route.name} profile={profile} projects={projects} />}
         {route.page === 'upload' && (
-          <UploadPage key={route.edit ?? 'new'} edit={route.edit} profile={profile} claim={claim} onPublished={() => { setClaim(null); void reload(); }} onLocal={(p) => {
-            if (!saveLocal(p)) return 'This browser has no room left. Remove a screenshot and try again.';
-            setClaim(null);
-            go(`project/${p.id}`);
-            return '';
-          }} />
+          <UploadPage key={route.edit ?? 'new'} edit={route.edit} claim={claim} onPublished={() => { setClaim(null); void reload(); }} />
         )}
         {route.page === 'join' && <JoinPage><><MyClaims /><MyPlaces /></></JoinPage>}
         {route.page === 'review' && <ReviewPage />}
+        {route.page === 'guide' && <GuidePage builders={route.builders} projects={projects} />}
         {route.page === 'contact' && <ContactPage about={route.about} />}
         {(route.page === 'privacy' || route.page === 'terms' || route.page === 'copyright' || route.page === 'credits' || route.page === 'about' || route.page === 'rules') && <Legal page={route.page} />}
         {route.page === 'missing' && (

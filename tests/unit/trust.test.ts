@@ -25,7 +25,7 @@ it('trust needs builds that a person approved, and one removal ends it', async (
   expect(isTrusted(await historyOf(t.db, 'u'))).toBe(false);
 });
 it('the rules page names the same number as the server', () => {
-  expect(readFileSync('src/pages/Legal.tsx', 'utf8')).toContain(`export const TRUSTED_AFTER = ${TRUST.approved};`);
+  expect(readFileSync('src/lib/rules.ts', 'utf8')).toContain(`export const TRUSTED_AFTER = ${TRUST.approved};`);
 });
 
 const prague = { osm_type: 'relation', osm_id: 435514, name: 'Prague', display_name: 'Prague, Czechia', lat: '50.0874', lon: '14.4212', boundingbox: ['49.94', '50.17', '14.22', '14.70'], address: { country: 'Czechia' } };

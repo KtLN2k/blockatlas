@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { geocode, normaliseQuery, toPlaces } from '../../server/geocode';
+import { geocode, normaliseQuery, toPlaces, whatIsAt } from '../../server/geocode';
 import { useLimit } from '../../server/ratelimit';
 import { testDb } from './db';
 
@@ -60,5 +60,19 @@ describe('geocode', () => {
     expect(normaliseQuery('  Central \n  Park ')).toBe('Central Park');
     expect(normaliseQuery('a'.repeat(500))).toHaveLength(120);
     expect(normaliseQuery(null)).toBe('');
+  });
+});
+
+describe('what stands at a pin', () => {
+  it('falls back to the street when a house has no name, and keeps nothing', async () => {
+    await t.db.prepare('DELETE FROM rate_limits').run();
+    const asked = answer({ ...item, name: '', display_name: '7, Mill Lane, Haifa, Israel', osm_id: 5, address: { road: 'Mill Lane', city: 'Haifa', country: 'Israel' } });
+    expect(await whatIsAt({ DB: t.db }, 32.81234, 34.98765, asked)).toMatchObject({ places: [{ name: 'Mill Lane', country: 'Israel' }] });
+    const { results } = await t.db.prepare('SELECT * FROM geocode_cache').all();
+    expect(JSON.stringify(results)).not.toMatch(/32\.81|Mill Lane/);
+  });
+  it('an empty sea is an empty answer, not a fault', async () => {
+    const out = await whatIsAt({}, 0.5, -30.5, answer({ error: 'Unable to geocode' }));
+    expect(out).toEqual({ places: [] });
   });
 });

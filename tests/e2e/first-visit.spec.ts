@@ -17,7 +17,7 @@ const inside = async (page: Page, pin: string) => {
 };
 
 test('1: nothing promises uploads or accounts while they are closed', async ({ page }) => {
-  for (const path of ['/', '/projects', '/map', PARK, '/project/shenzhen-middle-school', '/upload', '/join', '/about', '/rules', '/privacy', '/terms', '/copyright', '/credits', '/contact']) {
+  for (const path of ['/', '/projects', '/map', PARK, '/project/shenzhen-middle-school', '/upload', '/join', '/guide', '/guide?for=builders', '/about', '/rules', '/privacy', '/terms', '/copyright', '/credits', '/contact']) {
     await page.goto(path);
     await expect(page.locator('main h1')).toBeVisible();
     await expect(page.locator('[aria-busy=true]')).toHaveCount(0);
@@ -45,7 +45,7 @@ test('2: on a phone the header is one row, and the way in is on the first screen
   const menu = page.getByRole('button', { name: 'Menu' });
   await menu.click();
   const nav = page.getByRole('navigation', { name: 'Main' });
-  await expect(nav.getByRole('link')).toHaveCount(5);
+  await expect(nav.getByRole('link')).toHaveCount(6);
   await expect(nav.getByRole('link', { name: 'Upload soon' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(nav).toBeHidden();
@@ -191,7 +191,7 @@ test('7: the hero is calm: one way in, and one tap leads to the search with its 
   await page.goto('/');
   const hero = page.locator('.hero');
   await expect(hero.locator('input, button, .btn, .chip')).toHaveCount(0);
-  await expect(hero.locator('.hero-text a')).toHaveText(['Early beta', 'Find a real place…']);
+  await expect(hero.locator('.hero-text a')).toHaveText(['Early beta', 'Find a real place…', 'How it works']);
   const pill = hero.getByRole('link', { name: 'Find a real place…' });
   expect((await pill.boundingBox())!.width).toBeLessThan(320);
   if (isMobile) await pill.tap(); else await pill.click();
@@ -244,6 +244,7 @@ test('10: the upload and project pages say who checks, and homes and schools get
   for (const path of ['/upload', '/project/shenzhen-middle-school']) {
     await page.goto(path);
     const trust = page.getByRole('region', { name: 'Who checks this?' });
+    if (path === '/upload') await trust.getByText('Who checks this?').click();
     for (const words of ['The first builds', 'open licence', 'a person looks at the pictures', 'If something is not right', 'stolen or bad build', 'exact spot of a private home or a school', 'at least 13']) await expect(trust, path).toContainText(words);
   }
   await expect(page.locator('.facts')).toContainText('About 22.56, 114.12');

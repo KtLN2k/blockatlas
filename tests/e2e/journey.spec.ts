@@ -20,8 +20,8 @@ test('from the home page to an open place, and on to building it', async ({ page
   await page.getByRole('button', { name: 'Central Park' }).click();
   await expect(page.getByRole('heading', { name: 'Nobody has built Central Park here yet.' })).toBeVisible();
   await page.getByRole('button', { name: 'Prepare a draft for this place' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Build Central Park.' })).toBeVisible();
-  await expect(page.getByText('Pinned at 40.7829, -73.9654')).toBeVisible();
+  await expect(page.getByRole('group', { name: /^Chosen place: Central Park/ })).toBeVisible();
+  await expect(page.locator('.wizard figcaption')).toContainText('40.7829, -73.9654');
   await page.goBack();
   await expect(page.getByRole('heading', { level: 1, name: 'Central Park' })).toBeVisible();
   await page.goBack();
