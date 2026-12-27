@@ -54,7 +54,8 @@ function Header({ page, name, waiting }: { page: Route['page']; name: string | n
         <nav id="main-menu" aria-label="Main" className={menu ? 'shown' : ''}>
           {NAV.map(([id, path, label]) => <a key={id} className={page === id ? 'active' : ''} aria-current={page === id ? 'page' : undefined} {...link(path)} onClick={(e) => { setMenu(false); link(path).onClick(e); }}>{id === 'join' && name ? 'Me' : label}{(id === 'upload' || id === 'join') && !open && <small className="nav-soon"> soon</small>}{id === 'join' && waiting > 0 && <b className="count">{waiting}<span className="sr-only"> waiting for review</span></b>}</a>)}
         </nav>
-        {open ? <a className="btn dark small header-cta" {...link('upload')}>Upload a build <Icon name="arrow" size={16} /></a> : <a className="btn dark small header-cta" {...link('map')}>Find a place <Icon name="arrow" size={16} /></a>}
+        {open ? <a className="btn dark small header-cta" {...link('upload')}>Upload a build <Icon name="arrow" size={16} /></a> : page === 'map' ? <a className="btn dark small header-cta" {...link('projects')}>See the builds <Icon name="arrow" size={16} /></a>
+          : <a className="btn dark small header-cta" {...link('map')}>Find a place <Icon name="arrow" size={16} /></a>}
       </div>
     </header>
   );
