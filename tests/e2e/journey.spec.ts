@@ -4,6 +4,8 @@ import { expect, test } from '@playwright/test';
 // One visitor's way through the site, on a computer and on a phone.
 test('from the home page to an open place, and on to building it', async ({ page }) => {
   await page.route('https://tile.openstreetmap.org/**', (r) => r.abort());
+  // As on the live site until sign-in is switched on: claiming starts a draft in this browser.
+  await page.route('**/api/me', (r) => r.fulfill({ json: { user: null, signIn: false, uploads: true, maxWorldMb: 20 } }));
   await page.goto('/');
   const menu = page.getByRole('navigation', { name: 'Main' });
   for (const [name, title] of [['Projects', 'Places people built.'], ['Map', 'One map, many builders.'], ['Upload', 'Share your place.'], ['Join', 'Put your name on a place.'], ['Home', BRAND.name]]) {

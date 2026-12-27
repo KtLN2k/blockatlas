@@ -22,7 +22,7 @@ export const newId = (title: string): string => {
 };
 
 type Row = Record<string, unknown> & { images: string | null; world_id: string | null };
-const SELECT = `SELECT p.id, p.title, p.place, p.country, p.lat, p.lng, p.osm, p.tag, p.game, p.scale, p.story, p.status, p.note, p.created_at, p.published_at,
+const SELECT = `SELECT p.id, p.title, p.place, p.country, p.lat, p.lng, p.osm, p.tag, p.game, p.scale, p.story, p.status, p.note, p.flags, p.auto, p.created_at, p.published_at,
   u.name AS builder, u.color AS builder_color, p.user_id,
   (SELECT COUNT(*) FROM likes l WHERE l.project_id = p.id) AS likes,
   EXISTS (SELECT 1 FROM likes l WHERE l.project_id = p.id AND l.user_id = ?1) AS liked,
@@ -39,6 +39,7 @@ const shape = (r: Row, viewer: User | null) => {
     images: r.images ? r.images.split(',').map((id) => `/media/${id}`) : [],
     world: r.world_id ? { url: `/media/world/${r.world_id}`, name: r.world_name, bytes: r.world_bytes } : undefined,
     createdAt: r.published_at ?? r.created_at, ...(full ? { status: r.status, note: r.note || undefined } : {}),
+    ...(isModerator(viewer) ? { flags: JSON.parse(String(r.flags)) as string[], auto: !!r.auto } : {}),
   };
 };
 
@@ -69,6 +70,6 @@ export async function fileKeys(db: D1Database, column: 'id' | 'user_id', value: 
 }
 export async function deleteProject(env: Env, id: string): Promise<void> {
   const keys = await fileKeys(env.DB!, 'id', id);
-  await env.DB!.prepare('DELETE FROM projects WHERE id = ?').bind(id).run();
+  await env.DB!.batch([env.DB!.prepare('DELETE FROM projects WHERE id = ?').bind(id), env.DB!.prepare('DELETE FROM comments WHERE project_id = ?').bind(id)]);
   await deleteFiles(env, keys);
 }

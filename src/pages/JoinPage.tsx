@@ -84,12 +84,12 @@ export default function JoinPage({ profile, count, onSave, children }: { profile
         {open && me === null && (
           <div className="panel">
             <h2>Sign in or join</h2>
-            <p>Use your Google account. We never see your password, and we do not store your email address.</p>
+            <p>No form and no password. We never see your Google password, and we do not store your email address. Looking around needs no account at all.</p>
             <SignInButton />
-            <ul className="ticks"><li><Icon name="pin" />Pin your builds on the world map</li><li><Icon name="heart" />Like the places you visit</li><li><Icon name="out" />Leave any time, and take everything down with you</li></ul>
+            <ul className="ticks"><li><Icon name="pin" />Pin your builds on the world map</li><li><Icon name="heart" />Like, comment and claim places</li><li><Icon name="out" />Leave any time, and take everything down with you</li></ul>
           </div>
         )}
-        {me && <ProfileForm key={me.id} start={{ name: me.name ?? '', bio: me.bio, location: me.location, color: me.color }} isNew={!me.name} terms={!me.name} note="Your profile is public."
+        {me && <ProfileForm key={me.id} start={{ name: me.name ?? '', bio: me.bio, location: me.location, color: me.color }} isNew={!me.name} terms={!me.name} note={/^Builder \d{6}$/.test(me.name ?? '') ? 'We gave you a name so you can start at once. Change it whenever you like. Your profile is public.' : 'Your profile is public.'}
           onSave={async (f) => { const r = await api<{ user: Me }>('me', { method: 'PUT', json: f }); setMe(r.user); return 'Saved.'; }} />}
         {me?.name && children}
         {me?.name && <Account me={me} />}

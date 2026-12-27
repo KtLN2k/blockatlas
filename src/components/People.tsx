@@ -4,6 +4,7 @@ import { api, messageOf } from '../lib/api';
 const ACTIONS: [string, string, string][] = [
   ['suspend', 'Suspend', 'is suspended, signed out, and their places are hidden'],
   ['restore', 'Restore', 'can use the site again'],
+  ['forgive', 'Forgive past removals', 'can earn trust again'],
   ['make-moderator', 'Make a moderator', 'can now review uploads and reports'],
   ['make-builder', 'Take the moderator role away', 'is an ordinary builder again'],
 ];

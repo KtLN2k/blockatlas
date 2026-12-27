@@ -12,7 +12,7 @@ async function fillIn(page: Page, title: string, worldPath: string) {
   await page.getByLabel('Which real place is it?').fill('Central Park');
   await page.getByRole('button', { name: /^Central Park/ }).click();
   await page.getByLabel('Project title').fill(title);
-  await page.setInputFiles('input[accept*="image"]', ['tests/unit/with-gps.jpg', 'public/builds/beijing-1-1600.webp']);
+  await page.setInputFiles('input[accept*="image"]', ['tests/unit/shot.jpg', 'public/builds/beijing-1-1600.webp']);
   await expect(page.getByAltText('Screenshot 2')).toBeVisible();
   await page.getByLabel('Story').fill('Every path and pond, built over one winter.');
   await page.setInputFiles('input[accept*=".zip"]', worldPath);
@@ -103,6 +103,8 @@ test('only real Minecraft files and screenshots get past the form', async ({ pag
     await page.setInputFiles('input[accept*=".zip"]', file(name, data));
     await expect(problem, name).toContainText(words);
   }
+  await page.setInputFiles('input[accept*="image"]', 'tests/unit/with-gps.jpg');
+  await expect(problem).toContainText('photo from a camera');
   await page.setInputFiles('input[accept*="image"]', 'public/favicon.png');
   await expect(problem).toContainText('too small');
   await page.getByRole('button', { name: 'Send for review' }).click();
@@ -120,7 +122,7 @@ test('the server keeps the same rules when the form is skipped', async ({ browse
   const { id } = await (await c.request.post('/api/projects', { headers, data: details })).json();
   const submit = () => c.request.post(`/api/projects/${id}/submit`, { headers });
   const world = (name: string, data: Uint8Array) => c.request.put(`/api/projects/${id}/world?name=${name}`, { headers: { ...headers, 'content-type': 'application/octet-stream' }, data: Buffer.from(data) });
-  sql(`INSERT INTO images VALUES ('${randomUUID()}', '${id}', 640, 480, 9, 1)`);
+  sql(`INSERT INTO images (id, project_id, width, height, bytes, created_at) VALUES ('${randomUUID()}', '${id}', 640, 480, 9, 1)`);
   expect((await submit()).status()).toBe(409); // pictures alone are not enough
   expect((await world('a.zip', zip(['a.png']))).status()).toBe(415);
   expect((await world('a.zip', zip(['w/map.sqlite', 'w/world.mt']))).status()).toBe(415);
@@ -187,7 +189,7 @@ test('the area search is exact, also across the date line', async ({ browser, ba
   await signInAs(c, 'owner');
   const make = async (title: string, lng: number) => {
     const { id } = await (await c.request.post('/api/projects', { headers, data: { title, place: title, country: 'Fiji', lat: -16.8, lng, tag: 'Nature', game: 'Minecraft Bedrock', scale: '', story: '', ownBuild: true } })).json();
-    sql(`INSERT INTO images VALUES ('${randomUUID()}', '${id}', 640, 480, 9, 1); INSERT INTO worlds (project_id, id, name, bytes) VALUES ('${id}', '${randomUUID()}', 'w.zip', 9)`);
+    sql(`INSERT INTO images (id, project_id, width, height, bytes, created_at) VALUES ('${randomUUID()}', '${id}', 640, 480, 9, 1); INSERT INTO worlds (project_id, id, name, bytes) VALUES ('${id}', '${randomUUID()}', 'w.zip', 9)`);
     expect((await c.request.post(`/api/projects/${id}/submit`, { headers })).status()).toBe(200);
     return id;
   };

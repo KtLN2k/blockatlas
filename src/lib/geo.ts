@@ -45,7 +45,7 @@ export const plain = (s: string) =>
  * Is this project a build of exactly this place? Same OpenStreetMap object, or
  * the same name close by. Being near is not enough: Ramat Gan is not Jaffa.
  */
-export function isSamePlace(place: PlaceResult, p: Project): boolean {
+export function isSamePlace(place: PlaceResult, p: Pick<Project, 'osm' | 'lat' | 'lng' | 'place' | 'title'>): boolean {
   if (place.osm && p.osm && place.osm === p.osm) return true;
   const km = haversineKm(place.lat, place.lng, p.lat, p.lng);
   const wanted = plain(place.name);

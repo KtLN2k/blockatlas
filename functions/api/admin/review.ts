@@ -31,14 +31,32 @@ export const onRequestPost: Api = async ({ request, env, data }) => {
         db.prepare("UPDATE reports SET status = 'closed', closed_at = datetime('now') WHERE project_id = ? AND status = 'open'").bind(id),
         db.prepare("DELETE FROM images WHERE project_id = ? AND EXISTS (SELECT 1 FROM projects WHERE id = ? AND status = 'removed')").bind(id, id),
         db.prepare("DELETE FROM worlds WHERE project_id = ? AND EXISTS (SELECT 1 FROM projects WHERE id = ? AND status = 'removed')").bind(id, id),
+        db.prepare('DELETE FROM comments WHERE project_id = ?').bind(id),
         log(id),
       ]);
+      // Taking a place down costs the builder the trust to publish alone.
+      if (r.meta.changes) await db.prepare('UPDATE users SET strikes = strikes + 1 WHERE id = (SELECT user_id FROM projects WHERE id = ?)').bind(id).run();
       if (r.meta.changes) await deleteFiles(env, keys);
       return done(r.meta.changes);
     }
     case 'dismiss': {
       const [r] = await db.batch([db.prepare("UPDATE reports SET status = 'closed', closed_at = datetime('now') WHERE id = ? AND status = 'open'").bind(id), log(id)]);
       return done(r.meta.changes);
+    }
+    case 'approve-comment': {
+      const [r] = await db.batch([db.prepare(`UPDATE comments SET status = 'visible', reports = 0 WHERE id = ? AND (status = 'pending' OR reports > 0) AND status != 'removed' ${others}`).bind(id, ...me), log(id)]);
+      return done(r.meta.changes);
+    }
+    case 'remove-comment': {
+      const [r] = await db.batch([db.prepare("UPDATE comments SET status = 'removed', note = '' WHERE id = ? AND status != 'removed'").bind(id), log(id)]);
+      return done(r.meta.changes);
+    }
+    case 'forgive': {
+      if (data.user!.role !== 'owner') return fail('Only the owner can do this.', 403);
+      const user = await db.prepare('UPDATE users SET strikes = 0 WHERE name_key = ? RETURNING id').bind(nameKey(id)).first<{ id: string }>();
+      if (!user) return fail('No builder has that name.', 404);
+      await log(user.id).run();
+      return json({ ok: true });
     }
     case 'close-message': {
       if (data.user!.role !== 'owner') return fail('Only the owner can do this.', 403);

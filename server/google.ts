@@ -1,4 +1,5 @@
 // "Sign in with Google": authorization code flow with PKCE, state and nonce.
+import { nameKey } from './profile';
 import { randomToken, readCookie, sha256Url } from './session';
 
 const FLOW = '__Secure-signin';
@@ -53,10 +54,19 @@ export async function finishSignIn(request: Request, clientId: string, clientSec
   return { account: { sub: claims.sub as string, email: claims.email_verified === true && typeof claims.email === 'string' ? claims.email.toLowerCase() : null }, back: safeBack(flow.back) };
 }
 
-/** Finds or creates the account. The email is only compared with the owner list, never stored. */
+/**
+ * Finds or creates the account. A new one gets a plain name and is ready at
+ * once, so signing in is all there is to joining. The terms stand next to the
+ * button. The email is only compared with the owner list, never stored.
+ */
 export async function userFor(db: D1Database, account: GoogleAccount, ownerEmails = ''): Promise<{ id: string; name: string | null; status: string }> {
   const owner = !!account.email && ownerEmails.toLowerCase().split(',').map((s) => s.trim()).filter(Boolean).includes(account.email);
-  return (await db.prepare(`INSERT INTO users (id, google_sub, role) VALUES (?1, ?2, ?3)
-    ON CONFLICT(google_sub) DO UPDATE SET role = CASE WHEN ?3 = 'owner' THEN 'owner' ELSE role END
-    RETURNING id, name, status`).bind(crypto.randomUUID(), account.sub, owner ? 'owner' : 'builder').first<{ id: string; name: string | null; status: string }>())!;
+  for (let attempt = 1; ; attempt++) {
+    const name = `Builder ${100_000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900_000)}`;
+    try {
+      return (await db.prepare(`INSERT INTO users (id, google_sub, role, name, name_key, terms_at) VALUES (?1, ?2, ?3, ?4, ?5, datetime('now'))
+        ON CONFLICT(google_sub) DO UPDATE SET role = CASE WHEN ?3 = 'owner' THEN 'owner' ELSE role END
+        RETURNING id, name, status`).bind(crypto.randomUUID(), account.sub, owner ? 'owner' : 'builder', name, nameKey(name)).first<{ id: string; name: string | null; status: string }>())!;
+    } catch (err) { if (attempt === 5 || !String(err).includes('name_key')) throw err; }
+  }
 }

@@ -5,7 +5,7 @@ import { signInAs, sql } from './people';
 
 test.beforeEach(async ({ page }) => { await page.route('https://tile.openstreetmap.org/**', (r) => r.abort()); });
 
-const PAGES = ['/', '/projects', '/map', '/upload', '/join', '/project/shenzhen-middle-school', '/builder/FORMS%20team', '/privacy', '/terms', '/copyright', '/credits', '/about', '/place?name=Central+Park&lat=40.78&lng=-73.96', '/nope'];
+const PAGES = ['/', '/projects', '/map', '/upload', '/join', '/project/shenzhen-middle-school', '/builder/FORMS%20team', '/privacy', '/terms', '/copyright', '/credits', '/about', '/rules', '/contact', '/place?name=Central+Park&lat=40.78&lng=-73.96', '/nope'];
 for (const [size, width] of [['desktop', 1280], ['phone', 390]] as const) {
   test(`every page passes the accessibility check on a ${size}`, async ({ page }) => {
     test.setTimeout(90_000);
@@ -106,4 +106,15 @@ test('a tab that was open during an update loads the new version', async ({ page
   gone = false;
   await again;
   await expect(page.locator('main h1')).toContainText('Put your name on a');
+});
+
+test('leaving while a part still loads never pulls the visitor back', async ({ page }) => {
+  await page.route('https://tile.openstreetmap.org/**', (r) => r.abort());
+  await page.goto('/');
+  let loads = 0;
+  page.on('load', () => { loads++; });
+  // What Safari does: the part counts as missing just as the page is being left.
+  await page.evaluate(() => { window.dispatchEvent(new Event('beforeunload')); window.dispatchEvent(new Event('vite:preloadError', { cancelable: true })); });
+  await page.waitForTimeout(900);
+  expect(loads).toBe(0);
 });

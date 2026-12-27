@@ -196,3 +196,9 @@ h2{font-size:clamp(34px,4.6vw,49.5px)}h3{font-size:18px;font-weight:700;line-hei
 @media(max-width:380px){.logo{gap:7px}.logo img{width:28px;height:28px}.logo .wordmark{font-size:15.5px;line-height:18px}.logo small{font-size:9px}.header-cta{font-size:12px;padding:0 11px}.header-cta .icon{display:none}}
 .count{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:6px;padding:0 6px;border-radius:999px;background:var(--green);color:#12301f;font-size:12px}.site-header nav a:has(.count){grid-auto-flow:column}.narrow{max-width:760px}
 .panel>p.error{color:#8c1f24}
+.sign-in{display:grid;gap:8px;justify-items:start}.sign-in small{max-width:46ch;font-size:13px;line-height:1.5;color:var(--text)}.sign-in a:not(.btn){color:var(--ink)}.notice .sign-in small{color:#46594c}
+.comments{max-width:760px}.comments .panel{margin-top:0}.comment-list{display:grid;gap:18px;margin-top:22px}.comment-list li{display:grid;grid-template-columns:38px minmax(0,1fr);gap:14px;padding-bottom:18px;border-bottom:1px solid var(--line)}.comment-list .who{font-size:14px;color:var(--text)}.comment-list .who a{font-weight:700;color:var(--ink)}.comment-list time{margin-left:6px}.comment-list .story{overflow-wrap:anywhere}
+.claims{display:grid;gap:14px;margin-top:14px}.claims .text-link{padding:0}
+.trusted{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:5px 12px;border-radius:999px;background:#e6eed6;color:var(--ink);font-size:14px;font-weight:650}
+.places li.said{display:grid;grid-template-columns:minmax(0,1fr)}.said .story{overflow-wrap:anywhere}
+.comments .actions{align-items:center}@media(max-width:560px){.plot{max-width:none;height:150px;min-height:0;aspect-ratio:auto}}

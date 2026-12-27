@@ -20,6 +20,7 @@ const FIXED: Record<string, Meta> = {
   credits: { title: 'Credits', description: `The builders and licences behind the Minecraft builds that opened ${BRAND.name}.` },
   copyright: { title: 'Copyright', description: 'How to report work that was used without permission.' },
   review: { title: 'Review', description: '', hidden: true },
+  rules: { title: 'Upload rules', description: 'What you can upload, how it is checked, and when builders may publish at once.' },
   contact: { title: 'Contact', description: `Write to the people behind ${BRAND.name}.` },
 };
 const missing: Meta = { title: 'Page not found', description: 'The link may be old or mistyped.', status: 404, hidden: true };

@@ -8,6 +8,8 @@ export type Env = {
   /** File storage: R2 when it is turned on, otherwise Workers KV. */
   FILES?: R2Bucket;
   FILES_KV?: KVNamespace;
+  /** Another address for place checks, for tests. */
+  NOMINATIM?: string;
   /** Google accounts that become owners when they sign in, separated by commas. */
   OWNER_EMAILS?: string;
 };

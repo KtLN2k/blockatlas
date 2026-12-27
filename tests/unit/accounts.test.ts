@@ -49,6 +49,8 @@ describe('Google sign-in', () => {
     const b = await userFor(t.db, { sub: 'p1', email: 'a@x.com' }, 'ben@x.com');
     expect(a.id).toBe(b.id);
     const ben = await userFor(t.db, { sub: 'p2', email: 'ben@x.com' }, ' Ben@x.com ,c@x.com');
+    expect(a.name).toMatch(/^Builder \d{6}$/); // ready at once: no form
+    expect((await t.db.prepare('SELECT terms_at FROM users WHERE id = ?').bind(a.id).first<{ terms_at: string }>())!.terms_at).toBeTruthy();
     const roles = await t.db.prepare('SELECT id, role FROM users').all<{ id: string; role: string }>();
     expect(roles.results.find((r) => r.id === a.id)!.role).toBe('builder');
     expect(roles.results.find((r) => r.id === ben.id)!.role).toBe('owner');

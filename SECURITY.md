@@ -15,6 +15,7 @@ Please do not test with other people's accounts or data, and do not flood the si
 | Script injection (XSS) | React escapes text, the content policy allows our own scripts only, files are sent as downloads in a sandbox | `trust.spec.ts`, `quality.spec.ts` |
 | Harmful files | A look inside every world and schematic: type, size, unpacked size, programs, paths, links, passwords, mismatched names. Pictures are rebuilt without hidden data | `files.test.ts` |
 | Unreviewed content | Uploads wait for a person, and nothing can be added once a project is sent | `uploads.spec.ts`, `trust.spec.ts` |
+| Spam and rude text | One Google account per person, first uploads and first comments wait, no links, a word filter, copies are found by fingerprint, three reports hide a comment | `trust.spec.ts`, `words.test.ts`, `trust.test.ts` |
 | Floods | Limits per visitor and per account, for the whole site, and a stop before storage is full | `search.test.ts`, `storage.test.ts` |
 | Someone else's data | Every query names its owner; pages of the team answer 404 to others | `uploads.spec.ts` |
 

@@ -56,7 +56,7 @@ export default function UploadPage({ edit, profile, claim: claimed, onLocal, onP
     const read = await Promise.allSettled([...(files ?? [])].slice(0, MAX_SHOTS - shots.length).map((f) => shrinkImage(f)));
     setShots((old) => [...old, ...read.flatMap((r) => (r.status === 'fulfilled' ? [{ id: ++count.current, blob: r.value, url: URL.createObjectURL(r.value) }] : []))]);
     const bad = read.find((r) => r.status === 'rejected');
-    setError(!bad ? '' : (bad.reason as Error)?.message === 'too small' ? `That picture is too small. A screenshot from Minecraft is at least ${MIN_SHOT.long} by ${MIN_SHOT.short} pixels.` : 'One of the files is not a picture this browser can read.');
+    setError(!bad ? '' : (bad.reason as Error)?.message === 'camera' ? 'That looks like a photo from a camera. Please add screenshots taken inside Minecraft.' : (bad.reason as Error)?.message === 'too small' ? `That picture is too small. A screenshot from Minecraft is at least ${MIN_SHOT.long} by ${MIN_SHOT.short} pixels.` : 'One of the files is not a picture this browser can read.');
   };
   const addWorld = async (f: File | undefined) => {
     if (!f) return;
@@ -100,7 +100,7 @@ export default function UploadPage({ edit, profile, claim: claimed, onLocal, onP
       <div className="panel done-card">
         <img src={shots[0]?.url} alt="" className="done-art" />
         <h1 ref={(h) => h?.focus()} tabIndex={-1}>{result.status === 'published' ? <>It’s on the <em>map.</em></> : <>Your place is <em>in review.</em></>}</h1>
-        <p>{result.status === 'published' ? 'Everyone can visit it now.' : 'We look at every upload before it appears. You can follow it under your places.'}</p>
+        <p>{result.status === 'published' ? 'Everyone can visit it now.' : 'A person looks at it before it appears. You can follow it under your places.'}</p>
         <div className="actions"><a className="btn dark" {...link(`project/${result.id}`)}>See your place <Icon name="arrow" /></a><a className="btn light" {...link('join')}>Your places</a></div>
       </div>
     </section>
@@ -153,7 +153,7 @@ export default function UploadPage({ edit, profile, claim: claimed, onLocal, onP
           {error && <p className="error" role="alert">{error}</p>}
           {step ? <div className="progress" role="status"><span>{step.what}…</span><div><i style={{ width: `${(100 * (step.done + 0.5)) / step.of}%` }} /></div></div>
             : <button className="btn dark" disabled={!builder || closed || (!!edit && !old)}>{open ? 'Send for review' : 'Save my draft'} <Icon name="arrow" /></button>}
-          <p className="hint">{open ? <>Upload only your own work. By sending it you accept the <a {...link('terms')}>terms</a>.</> : 'Publishing for everyone opens with sign-in. Until then your draft is saved in this browser only, and your world file stays on your device.'}</p>
+          <p className="hint">{open ? <>Upload only your own work. By sending it you accept the <a {...link('terms')}>terms</a> and the <a {...link('rules')}>upload rules</a>.</> : 'Publishing for everyone opens with sign-in. Until then your draft is saved in this browser only, and your world file stays on your device.'}</p>
         </form>
       </div>
       <aside className="ready">
@@ -164,7 +164,7 @@ export default function UploadPage({ edit, profile, claim: claimed, onLocal, onP
           <li><Icon name="check" /><span><b>The world or a schematic.</b> The zipped folder from saves, an exported .mcworld, or a .schem or .litematic file.</span></li>
           <li><Icon name="check" /><span><b>The real place.</b> It is pinned where it stands. Any scale is welcome.</span></li>
         </ul>
-        <p className="hint">No renders, drawings or pictures of other people’s builds. If you built as part of a team, check that you may share it.</p>
+        <p className="hint">No renders, drawings or pictures of other people’s builds. If you built as part of a team, check that you may share it. The <a {...link('rules')}>upload rules</a> say how we check.</p>
       </aside>
     </section>
   );

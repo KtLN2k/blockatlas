@@ -1,3 +1,4 @@
+import { checkSpot } from '../../../server/geocode';
 import { fail, json, readJson, type Api } from '../../../server/http';
 import { canStore, deleteFiles } from '../../../server/files';
 import { checkProject, LIST_SECONDS, listCache, listKey, listProjects, newId, PUBLIC } from '../../../server/projects';
@@ -41,8 +42,10 @@ export const onRequestPost: Api = async ({ request, env, data }) => {
   await deleteFiles(env, stale.results.map((r) => r.k));
   const waiting = await env.DB.prepare("SELECT COUNT(*) AS n FROM projects WHERE user_id = ? AND status IN ('draft', 'pending')").bind(data.user.id).first<{ n: number }>();
   if (waiting!.n >= 5) return fail('You already have five places waiting. Finish or delete one first.', 409);
+  const spot = await checkSpot(env, p);
+  if ('error' in spot) return fail(spot.error, 400);
   const id = newId(p.title);
-  await env.DB.prepare('INSERT INTO projects (id, user_id, title, place, country, lat, lng, osm, tag, game, scale, story) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(id, data.user.id, p.title, p.place, p.country, p.lat, p.lng, p.osm, p.tag, p.game, p.scale, p.story).run();
+  await env.DB.prepare('INSERT INTO projects (id, user_id, title, place, country, lat, lng, osm, tag, game, scale, story, flags) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(id, data.user.id, p.title, p.place, spot.country, p.lat, p.lng, p.osm, p.tag, p.game, p.scale, p.story, JSON.stringify(spot.flags)).run();
   return json({ id }, 201);
 };

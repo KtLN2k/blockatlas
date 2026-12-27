@@ -7,16 +7,16 @@ const toCards = async (page: Page) => { await page.goto('/'); await page.locator
 test('the featured cards take turns by themselves, and glide while doing so', async ({ page }) => {
   await toCards(page);
   const first = (await front(page).textContent())!;
-  // Watch the card that is in front now: the same element must travel, not be replaced.
-  const path = await page.locator('.slide.front').evaluate(async (card) => {
-    const seen = new Set<string>();
-    const start = performance.now();
-    while (performance.now() - start < 8000 && !(seen.size > 2 && !card.classList.contains('front') && card.getAnimations().length === 0)) { await new Promise(requestAnimationFrame); if (!card.classList.contains('front')) seen.add(getComputedStyle(card).transform); }
-    return { steps: seen.size, stillThere: card.isConnected, place: card.className };
-  });
+  // The same element must travel to its new spot over time, not be replaced or jump.
+  const path = await page.locator('.slide.front').evaluate((card) => new Promise<{ seconds: number; place: string; stillThere: boolean }>((done) => {
+    const from = card.getBoundingClientRect().left;
+    const tell = (seconds: number) => done({ seconds, place: card.className, stillThere: card.isConnected && Math.abs(card.getBoundingClientRect().left - from) > 20 });
+    card.addEventListener('transitionend', (e) => { if (e.target === card && (e as TransitionEvent).propertyName === 'transform') tell((e as TransitionEvent).elapsedTime); });
+    setTimeout(() => tell(0), 10_000);
+  }));
   expect(path.stillThere).toBe(true);
   expect(path.place).toContain('left');
-  expect(path.steps, 'positions on the way').toBeGreaterThan(2);
+  expect(path.seconds, 'seconds on the way').toBeGreaterThan(0.3);
   await expect(front(page)).not.toHaveText(first);
 });
 
@@ -56,7 +56,8 @@ test('parts rise into view on scrolling, and nothing is ever left hidden', async
   await expect.poll(() => page.locator('[data-reveal]').count()).toBe(0);
   // One long jump, as with the End key: what was passed on the way is shown too.
   await page.goto('/about');
-  await page.goto('/');
+  await expect(page.locator('main h1')).toBeVisible();
+  await page.goto('/', { waitUntil: 'load' });
   const last = page.getByRole('heading', { name: 'Have a place in mind?' });
   await last.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await expect(last).toBeInViewport();

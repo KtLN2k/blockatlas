@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { Project } from '../data/projects';
+import Comments from '../components/Comments';
 import LazyMap from '../components/LazyMap';
 import { STATE } from '../components/MyPlaces';
 import { LikeButton, ProjectCard } from '../components/ProjectCard';
+import TakeDown from '../components/TakeDown';
 import Report from '../components/Report';
 import { Avatar, Eyebrow, Icon, ProjectImage, Shot } from '../components/ui';
 import { api, ApiError } from '../lib/api';
@@ -69,7 +71,8 @@ export default function ProjectPage({ id }: { id: string }) {
       </div>
       <h2 className="mid">On the real map</h2>
       <LazyMap projects={[p]} focus={{ lat: p.lat, lng: p.lng, zoom: 12 }} height={360} />
-      {isShared(p) && !p.mine && <div className="report"><Report id={p.id} /></div>}
+      {(p.credit || p.status === undefined || p.status === 'published') && !onlyHere && <Comments id={p.id} />}
+      {isShared(p) && !p.mine && <div className="report"><Report id={p.id} />{p.status === 'published' && <TakeDown id={p.id} />}</div>}
       {more.length > 0 && <><h2 className="mid">More by {p.builder}</h2><div className="cards">{more.map((x) => <ProjectCard key={x.id} p={x} />)}</div></>}
     </section>
   );
