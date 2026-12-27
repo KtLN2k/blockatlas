@@ -16,8 +16,8 @@ test('from the home page to an open place, and on to building it', async ({ page
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     await expect(page.locator('.site-header nav a.active')).toHaveAttribute('aria-current', 'page');
   }
-  await page.getByLabel('Search a real place').fill('central');
-  await page.getByRole('button', { name: /^Central Park/ }).first().click();
+  await page.getByRole('link', { name: 'Find a real place…' }).click();
+  await page.getByRole('button', { name: 'Central Park' }).click();
   await expect(page.getByRole('heading', { name: 'Nobody has built Central Park here yet.' })).toBeVisible();
   await page.getByRole('button', { name: 'Prepare a draft for this place' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Build Central Park.' })).toBeVisible();
@@ -25,7 +25,7 @@ test('from the home page to an open place, and on to building it', async ({ page
   await page.goBack();
   await expect(page.getByRole('heading', { level: 1, name: 'Central Park' })).toBeVisible();
   await page.goBack();
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/projects?find=1');
 });
 
 test('buttons are large enough for a finger', async ({ page, isMobile }) => {

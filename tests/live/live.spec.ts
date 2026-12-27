@@ -21,7 +21,9 @@ test('every page opens without an error, with a real map', async ({ page }) => {
 
 test('a real search finds Central Park and tells whether it is built', async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel('Search a real place').fill('Central Park, New York');
+  await expect(page.locator('.hero input, .hero button, .hero .btn')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Find a real place…' }).click();
+  await page.getByLabel('Search the builds, or any real place').fill('Central Park, New York');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page.getByText('Results © OpenStreetMap contributors')).toBeVisible({ timeout: 15_000 });
   await page.locator('.place-results').getByRole('button', { name: /^Central Park/ }).first().click();
@@ -116,7 +118,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
 test('the main pages, photographed in both settings', async ({ page }, info) => {
   test.setTimeout(120_000);
-  for (const colorScheme of ['light', 'dark'] as const) for (const [name, path] of [['projects', '/projects'], ['map', '/map'], ['project', '/project/sofia-applied-arts'], ['open-place', '/place?name=Central+Park&full=Central+Park,+New+York&lat=40.7829&lng=-73.9654'], ['upload', '/upload'], ['join', '/join'], ['rules', '/rules']] as const) {
+  for (const colorScheme of ['light', 'dark'] as const) for (const [name, path] of [['search', '/projects?find=1'], ['map', '/map'], ['project', '/project/sofia-applied-arts'], ['open-place', '/place?name=Central+Park&full=Central+Park,+New+York&lat=40.7829&lng=-73.9654'], ['upload', '/upload'], ['join', '/join'], ['rules', '/rules']] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.goto(path);
     await expect(page.locator('main h1')).toBeVisible();

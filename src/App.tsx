@@ -55,7 +55,7 @@ function Header({ page, name, waiting }: { page: Route['page']; name: string | n
           {NAV.map(([id, path, label]) => <a key={id} className={page === id ? 'active' : ''} aria-current={page === id ? 'page' : undefined} {...link(path)} onClick={(e) => { setMenu(false); link(path).onClick(e); }}>{id === 'join' && name ? 'Me' : label}{(id === 'upload' || id === 'join') && !open && <small className="nav-soon"> soon</small>}{id === 'join' && waiting > 0 && <b className="count">{waiting}<span className="sr-only"> waiting for review</span></b>}</a>)}
         </nav>
         {open ? <a className="btn dark small header-cta" {...link('upload')}>Upload a build <Icon name="arrow" size={16} /></a> : page === 'map' ? <a className="btn dark small header-cta" {...link('projects')}>See the builds <Icon name="arrow" size={16} /></a>
-          : <a className="btn dark small header-cta" {...link('map')}>Find a place <Icon name="arrow" size={16} /></a>}
+          : <a className="btn dark small header-cta" {...link('map')}>Open the map <Icon name="arrow" size={16} /></a>}
       </div>
     </header>
   );
@@ -83,7 +83,7 @@ export default function App() {
   useEffect(() => {
     countPage(route.page);
     if (first.current) first.current = false;
-    else main.current?.focus({ preventScroll: true });
+    else if (!(route.page === 'projects' && route.find)) main.current?.focus({ preventScroll: true }); // there the search field takes the focus
   }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useReveal(location);
@@ -95,7 +95,7 @@ export default function App() {
       <main id="main" ref={main} tabIndex={-1}>
         <ErrorBoundary key={route.page === 'place' ? location : location.split('?')[0]}><Suspense fallback={<PageLoading page={route.page} />}>
         {route.page === 'home' && <Home projects={projects} />}
-        {route.page === 'projects' && <Projects projects={projects} loading={loading} offline={offline} kind={route.kind} />}
+        {route.page === 'projects' && <Projects projects={projects} loading={loading} offline={offline} kind={route.kind} find={route.find} />}
         {route.page === 'map' && <MapPage projects={projects} loading={loading} offline={offline} />}
         {route.page === 'place' && <PlacePage place={route.place} projects={projects} loading={loading} offline={offline} onClaim={(p) => { setClaim(p); go('upload'); }} />}
         {route.page === 'project' && <ProjectPage key={route.id} id={route.id} />}

@@ -1,6 +1,5 @@
 import { seedProjects, type Project } from '../data/projects';
 import Carousel from '../components/Carousel';
-import { PlaceSearch } from '../components/PlaceSearch';
 import { artUrl, Eyebrow, FAN, Icon, Seen, Shot } from '../components/ui';
 import { BRAND } from '../lib/brand';
 import { Soon, useMe } from '../lib/me';
@@ -36,15 +35,10 @@ export default function Home({ projects }: { projects: Project[] }) {
             <div className="top-line"><Eyebrow>{BRAND.second}</Eyebrow><a className="beta" {...link('about')}>Early beta</a></div>
             <h1 className="big-wordmark" aria-label={BRAND.name}>{BRAND.dark} <span>{BRAND.green}</span></h1>
             <p className="sub">{TAGLINE.slice(0, -1).join(' ')} <em>{TAGLINE.at(-1)}.</em></p>
-            <p className="lede">Search a real place. See who built it in Minecraft, or that it is still open.</p>
-            <PlaceSearch compact placeholder="Central Park, your school…" />
-            <div className="actions">
-              <a className="btn dark" {...link('projects')}>Explore projects <Icon name="arrow" /></a>
-              {open ? <a className="btn light" {...link('upload')}><Icon name="upload" /> Upload your place</a> : <a className="btn light" {...link('upload')}><Icon name="upload" /> Preview uploading</a>}
-            </div>
-            <ul className="stats">
-              <li><b>{projects.length}</b> builds</li><li><b>{countries}</b> countries</li><li className="open"><Icon name="spark" size={16} /> {open ? 'Open for uploads' : 'Uploads open soon'}</li>
-            </ul>
+            <p className="lede">The open map of real places built in Minecraft. See who built a place, or that it is still open.</p>
+            {/* One quiet way in. The search itself, its examples and the filters live on the projects page. */}
+            <a className="way-in" {...link('projects?find=1')}><Icon name="search" size={20} /> Find a real place… <i aria-hidden="true"><Icon name="arrow" size={17} /></i></a>
+            <p className="stats">{projects.length} builds in {countries} countries so far <span aria-hidden="true">·</span> {open ? 'Open for uploads' : 'Uploads open soon'}</p>
             <p className="fan">{FAN}</p>
           </div>
           <div className="hero-art">

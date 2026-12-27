@@ -28,6 +28,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
 test('light and dark settings paint the same page', async ({ page }) => {
   await page.route('**/api/projects', (r) => r.fulfill({ json: { projects: [] } }));
+  // The words depend on whether accounts are open. Without a fixed answer the first photo could be taken before it was known.
+  await page.route('**/api/me', (r) => r.fulfill({ json: { user: null, signIn: false, uploads: true, maxWorldMb: 20 } }));
   await page.route('https://tile.openstreetmap.org/**', (r) => r.abort());
   const shots: Buffer[] = [];
   for (const colorScheme of ['light', 'dark'] as const) {
