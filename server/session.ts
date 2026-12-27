@@ -5,7 +5,7 @@ const DAY = 86_400_000;
 export const SESSION_DAYS = 30;
 // The __Host- prefix makes browsers refuse the cookie unless it is secure and
 // belongs to exactly this host.
-const COOKIE = '__Host-voxely';
+const COOKIE = '__Host-session';
 
 export const randomToken = (bytes = 32): string =>
   btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(bytes)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

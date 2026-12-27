@@ -1,10 +1,11 @@
-# How Voxely is deployed
+# How the site is deployed
 
 - Cloudflare Pages project `blockatlas` builds every push: `main` goes live, pull
   requests get their own preview address with a separate database and storage.
 - Database changes are files in `migrations/`. Apply them **before** merging:
   `npx wrangler d1 migrations apply voxely --remote`, and for previews
   `npx wrangler d1 migrations apply voxely-preview --remote --env preview`.
+- The databases are called `voxely`. Visitors never see it.
 - `ktln2k.github.io/blockatlas` only forwards to the live address.
 
 ## Moving to your own domain

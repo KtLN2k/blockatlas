@@ -34,10 +34,10 @@ export const artUrl = (file: string) => art[`../art/${file}`];
 /** A builder's screenshot. Ours also come in a small size. */
 export function Shot({ src, sizes, alt, eager, className }: { src: string; sizes: string; alt: string; eager?: boolean; className?: string }) {
   const small = src.startsWith('/builds/') && src.endsWith('-1600.webp') ? src.replace('-1600.', '-640.') : '';
-  return <img className={className} src={src} srcSet={small && `${small} 640w, ${src} 1600w`} sizes={sizes} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />;
+  return <img className={className} src={src} srcSet={small && `${small} 640w, ${src} 1600w`} sizes={sizes} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" {...(eager ? { fetchPriority: 'high' as const } : {})} />;
 }
-export function ProjectImage({ p, sizes, index = 0 }: { p: Project; sizes: string; index?: number }) {
-  if (p.images?.[index]) return <Shot src={p.images[index]} sizes={sizes} alt={`${p.title} in Minecraft, screenshot ${index + 1}`} />;
+export function ProjectImage({ p, sizes, index = 0, eager }: { p: Project; sizes: string; index?: number; eager?: boolean }) {
+  if (p.images?.[index]) return <Shot src={p.images[index]} sizes={sizes} alt={`${p.title} in Minecraft, screenshot ${index + 1}`} eager={eager} />;
   return <span className="no-image"><Icon name="cube" size={44} /></span>;
 }
 /** A picture taken from one of the builds, with a link to it. */

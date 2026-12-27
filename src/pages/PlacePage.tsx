@@ -28,11 +28,12 @@ export default function PlacePage({ place, projects, loading, onClaim }: { place
           <div className="plot" aria-hidden="true"><Icon name="pin" size={54} /></div>
           <div>
             <h2>Nobody has built {place.name} yet.</h2>
-            <p>This spot is open. Build it in Minecraft, upload your screenshots and the world, and it carries your name.</p>
+            <p>This spot is open to anyone. Claim it, build it in your own Minecraft at any scale, and upload your screenshots with the world. The build carries your name.</p>
             <div className="actions">
-              <button type="button" className="btn dark" onClick={() => onClaim(place)}>Build this place <Icon name="arrow" /></button>
+              <button type="button" className="btn dark" onClick={() => onClaim(place)}>Claim this place <Icon name="arrow" /></button>
               <a className="btn light" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lng}#map=16/${place.lat}/${place.lng}`}>Study the real place <Icon name="out" size={16} /></a>
             </div>
+            <p className="hint">Claiming starts your upload with this place filled in. It does not reserve the spot, and a place can have more than one build.</p>
           </div>
         </div>
       )}

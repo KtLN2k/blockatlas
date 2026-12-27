@@ -27,7 +27,7 @@ export default function BuilderPage({ name, profile, projects }: { name: string;
       </div>
       <h2 className="sr-only">Places</h2>
       {list.length ? <div className="cards">{list.map((p) => <ProjectCard key={p.id} p={p} />)}</div>
-        : <div className="empty"><h2>No places yet.</h2><p>Every builder starts with one.</p>{me && <a className="btn dark" {...link('upload')}>Upload your first place <Icon name="arrow" /></a>}</div>}
+        : <div className="empty"><h2>No places yet.</h2><p>{me ? 'Built a real place in Minecraft? Any size counts, from a house to a city.' : 'Builds appear here once they are published.'}</p>{me && <a className="btn dark" {...link('upload')}>Upload your first place <Icon name="arrow" /></a>}</div>}
     </section>
   );
 }

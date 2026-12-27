@@ -48,7 +48,7 @@ export default function ProjectPage({ id }: { id: string }) {
       {onlyHere && <div className="notice"><p>A draft, saved in this browser only. Nobody else can see it.</p><button type="button" className="btn light small" onClick={() => { removeLocal(p.id); go('projects'); }}>Delete</button></div>}
       <div className="project">
         <div className="gallery">
-          <div className="main-shot"><ProjectImage key={shot} p={p} index={shot} sizes="(max-width: 900px) 94vw, 620px" /></div>
+          <div className="main-shot"><ProjectImage key={shot} p={p} index={shot} eager sizes="(max-width: 900px) 94vw, 620px" /></div>
           {(p.images?.length ?? 0) > 1 && <div className="shots">{p.images!.map((src, i) => <button key={i} type="button" className={i === shot ? 'on' : ''} aria-label={`Show screenshot ${i + 1}`} aria-pressed={i === shot} onClick={() => setShot(i)}><Shot src={src} sizes="84px" alt="" /></button>)}</div>}
           {p.credit && <small className="hint">Pictures of the Minecraft build by its builders.</small>}
         </div>

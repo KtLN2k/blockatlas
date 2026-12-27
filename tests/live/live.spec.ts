@@ -5,7 +5,7 @@ test('every page opens without an error, with a real map', async ({ page }) => {
   const problems: string[] = [];
   page.on('pageerror', (e) => problems.push(e.message));
   page.on('response', (r) => { if (r.status() >= 500) problems.push(`${r.status()} ${r.url()}`); });
-  for (const path of ['/', '/projects', '/map', '/upload', '/join', '/project/shenzhen-middle-school', '/builder/FORMS%20team', '/privacy', '/terms', '/copyright', '/credits']) {
+  for (const path of ['/', '/projects', '/map', '/upload', '/join', '/project/shenzhen-middle-school', '/builder/FORMS%20team', '/privacy', '/terms', '/copyright', '/credits', '/about']) {
     const res = await page.goto(path);
     expect(res!.status(), path).toBe(200);
     await expect(page.locator('main h1'), path).toBeVisible();

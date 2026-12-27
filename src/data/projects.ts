@@ -58,7 +58,7 @@ export const seedProjects: Project[] = [
   {
     id: 'bupt-xitucheng', title: 'BUPT Xitucheng Campus', place: 'Haidian, Beijing', country: 'China', builder: 'MC-BUPT team', lat: 39.9602, lng: 116.3519, osm: 'way/279303636', tag: 'Campus',
     story: 'The Beijing University of Posts and Telecommunications, from its gate to the main building, with the library garden, the dormitories and the gym. Made by a team at the university.',
-    images: shots('beijing', 6), game: 'Minecraft Java', version: '1.15.2', world: { url: '/worlds/bupt-xitucheng.zip', name: 'bupt-xitucheng.zip', bytes: 19354757 },
+    images: shots('beijing', 6), game: 'Minecraft Java', version: '1.15.2', world: { url: '/worlds/bupt-xitucheng.zip', name: 'bupt-xitucheng.zip', bytes: 19354758 },
     credit: { people: 'Hu Zhongyu, Qiu Bo, Yao Chenyan, Zhang Wei and Tan Jian', licence: 'GNU GPL v3', licenceFile: '/licences/bupt-xitucheng.txt', source: 'https://github.com/tanjian1998/bupt_minecraft', changes: REPACKED },
   },
   {
@@ -76,7 +76,7 @@ export const seedProjects: Project[] = [
   {
     id: 'southeast-university', title: 'Li Wenzheng Library', place: 'Jiangning, Nanjing', country: 'China', builder: 'SEU Minecraft team', lat: 31.8898, lng: 118.8141, osm: 'way/300030310', tag: 'Landmark',
     story: 'The library of Southeast University, inside and out, with sports courts and the campus laid out around it. The team stopped in September 2020, so some parts are only a frame.',
-    images: ['/builds/nanjing-1.webp', ...shots('nanjing', 4).slice(1)], game: 'Minecraft Java', version: '1.12.2', world: { url: '/worlds/southeast-university.zip', name: 'southeast-university.zip', bytes: 13516263 },
+    images: ['/builds/nanjing-1.webp', ...shots('nanjing', 4).slice(1)], game: 'Minecraft Java', version: '1.12.2', world: { url: '/worlds/southeast-university.zip', name: 'southeast-university.zip', bytes: 13516262 },
     credit: { people: 'SEU Minecraft team', licence: 'Apache License 2.0', licenceFile: '/licences/southeast-university.txt', source: 'https://github.com/Luciferbobo/Minecraft_SEU', changes: 'Screenshots cropped. World repacked without player data and without outer areas that hold only ground.' },
   },
 ];

@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { BRAND } from './src/lib/brand';
 
 const policy = [
   "default-src 'self'",
@@ -20,6 +21,12 @@ const contentPolicy: Plugin = {
   ],
 };
 
+/** Puts the product's name into index.html. */
+const brandNames: Plugin = {
+  name: 'brand',
+  transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll('%NAME%', BRAND.name).replaceAll('%TAGLINE%', BRAND.tagline) },
+};
+
 /** Tells the browser early about the two fonts every page needs. */
 const preloadFonts: Plugin = {
   name: 'preload-fonts',
@@ -29,4 +36,4 @@ const preloadFonts: Plugin = {
     .map((f) => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: '', href: `/${f}` }, injectTo: 'head' as const })) },
 };
 
-export default defineConfig({ plugins: [react(), contentPolicy, preloadFonts] });
+export default defineConfig({ plugins: [react(), brandNames, contentPolicy, preloadFonts] });

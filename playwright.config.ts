@@ -11,7 +11,7 @@ export default defineConfig({
     launchOptions: { executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] },
     trace: 'retain-on-failure',
   },
-  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.03, animations: 'disabled' } },
+  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.002, animations: 'disabled' } },
   snapshotPathTemplate: 'tests/visual/{arg}{ext}',
   projects: [
     { name: 'desktop' },

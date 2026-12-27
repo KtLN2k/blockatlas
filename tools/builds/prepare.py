@@ -128,7 +128,7 @@ def from_folder(path):
             yield p.relative_to(path).as_posix(), p.read_bytes()
 
 
-CHANGED = 'Repacked by Voxely on 2026-12-27. Removed: player data, statistics, advancements and server settings.'
+CHANGED = 'Repacked for download on 2026-12-27. Removed: player data, statistics, advancements and server settings.'
 
 
 def worlds():

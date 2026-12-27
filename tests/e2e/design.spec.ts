@@ -1,3 +1,4 @@
+import { BRAND } from '../../src/lib/brand';
 import { writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { zip } from '../unit/zip';
@@ -7,7 +8,7 @@ test.beforeEach(async ({ page }) => { await page.route('https://tile.openstreetm
 test('the home page has everything the mockup has', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Home', 'Projects', 'Map', 'Upload', 'Join']);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Voxely');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(BRAND.name);
   await expect(page.getByText('Pinned on the world map')).toBeVisible();
   await expect(page.getByRole('link', { name: /Shenzhen, China/ })).toBeVisible();
   for (const name of ['Places into Worlds.', 'Building with Purpose.', 'From real place to shared world.', 'Have a place in mind?']) await expect(page.getByRole('heading', { name })).toBeAttached();
@@ -86,4 +87,20 @@ test('every build shown can be downloaded, and the site says whose it is', async
   await page.getByRole('link', { name: 'Credits' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Credits' })).toBeVisible();
   await expect(page.locator('.prose section')).toHaveCount(4);
+});
+
+test('the site says what it is, and leads to places nobody has built', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText(BRAND.slogan)).toBeVisible();
+  await page.getByRole('link', { name: `What ${BRAND.name} is` }).click();
+  await expect(page).toHaveURL('/about');
+  for (const q of [`Is ${BRAND.name} a Minecraft server or a game?`, 'How is this different from BuildTheEarth?']) await expect(page.getByRole('heading', { name: q })).toBeVisible();
+  await page.goto('/map');
+  await expect(page.getByRole('heading', { name: 'Still open' })).toBeVisible();
+  await page.getByRole('link', { name: 'Eiffel Tower' }).click();
+  await page.getByRole('button', { name: 'Claim this place' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Build Eiffel Tower.' })).toBeVisible();
+  await page.goto('/projects');
+  await page.getByLabel('Filter projects').fill('atlantis');
+  await expect(page.getByRole('link', { name: 'Find an open place' })).toBeVisible();
 });

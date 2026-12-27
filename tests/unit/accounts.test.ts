@@ -1,3 +1,4 @@
+import { BRAND } from '../../src/lib/brand';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { beginSignIn, finishSignIn, safeBack, userFor } from '../../server/google';
 import { clean, fromOwnSite } from '../../server/http';
@@ -9,7 +10,7 @@ let t: Awaited<ReturnType<typeof testDb>>;
 beforeAll(async () => { t = await testDb(); });
 afterAll(() => t.close());
 
-const SITE = 'https://voxely.test';
+const SITE = 'https://site.test';
 const b64 = (v: unknown) => Buffer.from(JSON.stringify(v)).toString('base64url');
 
 /** Runs a whole sign-in against a pretend Google and returns the outcome. */
@@ -60,7 +61,7 @@ describe('sessions', () => {
   it('open, close and expire', async () => {
     const u = await userFor(t.db, { sub: 's1', email: null });
     const set = await startSession(t.db, u.id);
-    expect(set).toMatch(/^__Host-voxely=.{43}; Path=\/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax$/);
+    expect(set).toMatch(/^__Host-session=.{43}; Path=\/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax$/);
     const cookie = set.split(';')[0];
     expect((await currentUser(t.db, ask(cookie)))?.id).toBe(u.id);
     expect(await currentUser(t.db, ask(cookie), Date.now() + 31 * 86_400_000)).toBeNull();
@@ -68,7 +69,7 @@ describe('sessions', () => {
     expect(JSON.stringify(stored.results)).not.toContain(cookie.split('=')[1]);
     expect(await endSession(t.db, ask(cookie))).toContain('Max-Age=0');
     expect(await currentUser(t.db, ask(cookie))).toBeNull();
-    expect(await currentUser(t.db, ask('__Host-voxely=guess'))).toBeNull();
+    expect(await currentUser(t.db, ask('__Host-session=guess'))).toBeNull();
   });
 });
 
@@ -76,7 +77,7 @@ describe('profiles', () => {
   it('accepts names from any language', () => {
     for (const name of ['Ben K', 'בן קטלן', 'José_9', '山田太郎']) expect(checkProfile({ name })).toMatchObject({ name });
   });
-  it.each(['', 'a', ' ', '<b>x</b>', 'x'.repeat(31), 'Voxely', 'A d m i n', '-_-', '\u202Eevil!'])('refuses %j', (name) => { expect(checkProfile({ name })).toHaveProperty('error'); });
+  it.each(['', 'a', ' ', '<b>x</b>', 'x'.repeat(31), BRAND.name, 'A d m i n', '-_-', '\u202Eevil!'])('refuses %j', (name) => { expect(checkProfile({ name })).toHaveProperty('error'); });
   it('treats look-alike spellings as one name', () => { expect(nameKey('Ben_K')).toBe(nameKey('ben k')); });
   it('drops hidden characters and falls back to a safe colour', () => {
     expect(clean('a\u0000b\u202Ec', 10)).toBe('a b c');
@@ -89,6 +90,6 @@ describe('requests from other sites', () => {
   const post = (origin?: string) => new Request(`${SITE}/api/me`, { method: 'POST', headers: origin ? { origin } : {} });
   it('are refused', () => {
     expect(fromOwnSite(post(SITE))).toBe(true);
-    for (const o of ['https://evil.example', 'null', 'https://voxely.test.evil.example', undefined]) expect(fromOwnSite(post(o))).toBe(false);
+    for (const o of ['https://evil.example', 'null', 'https://site.test.evil.example', undefined]) expect(fromOwnSite(post(o))).toBe(false);
   });
 });

@@ -1,18 +1,28 @@
-# Voxely — project context for Claude Code
+# Voxely (working name) — project context for Claude Code
 
 Owner: Ben Katalan (KtLN2k). English, international product.
 Concept: a showcase of real places rebuilt **inside Minecraft**. Every published
 build has real in-game screenshots and a world or schematic to download, and is
 pinned by real coordinates on a world map.
+Positioning: an **open discovery platform**. Anyone can upload a Minecraft build of
+a real place, find builds on a map, see builder and pictures, download the world,
+and claim places nobody has built. Not a server, not a game, not a building
+project such as BuildTheEarth (one shared 1:1 project with regional teams and
+servers). Describe BuildTheEarth fairly and never as "closed": anyone can join it.
 Roadmap: gallery and map → tours inside builds → one shared world generated
-from the real map. The product was first called BlockAtlas; the repository and
-the Cloudflare project still carry that name.
+from the real map. 
+**The name is not final.** Ben will choose a new one; "Voxely" is a placeholder and
+"Mapwove" was put on hold. The name, tagline and slogan live only in
+`src/lib/brand.ts`, and a test checks that. To rename: change that file, run
+`npm run brand`, and update this heading and the README. Never put the name into
+other files, cookies, storage keys or databases. The repository, the Cloudflare
+project and the live address say `blockatlas`, the databases `voxely`; renaming
+those would break links or need a move. Do not buy a domain.
 
 ## Design rules (do not break)
 - Match the approved mockup: warm off-white `#f7f6ec`, deep green `#173d2a`,
   leaf green `#57a639`, white rounded cards, faint grid, light and delicate.
-- Wordmark: **Vox** dark and **ely** green, both bold. The name lives only in
-  `src/lib/brand.ts`.
+- Wordmark: first half dark, second half green, both bold (`src/lib/brand.ts`).
 - Hero: a real Minecraft build floats on the page with a slow hover and a soft
   shadow. Never a box or card behind it.
 - Five main pages: Home, Projects, Map, Upload, Join.

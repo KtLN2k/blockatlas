@@ -95,7 +95,7 @@ export default function UploadPage({ profile, claim, onLocal, onPublished }: { p
       <div>
         <Eyebrow>Upload</Eyebrow>
         <h1>{claim ? <>Build <em>{claim.name}.</em></> : <>Share your <em>place.</em></>}</h1>
-        <p className="lede">A real place you built in Minecraft, with screenshots from the game and the world to download.</p>
+        <p className="lede">Open to every builder and every real place. Build it in your own Minecraft, then share your screenshots and the world here.</p>
         {me !== undefined && !builder && <div className="notice"><p>{open && !me ? 'Sign in to upload. Your place carries your builder name.' : 'First, give yourself a builder name.'}</p>{open && !me ? <SignInButton back="/upload" /> : <a className="btn dark small" {...link('join')}>Create my profile <Icon name="arrow" size={16} /></a>}</div>}
         {closed && <div className="notice"><p>Uploads are paused for the moment. Please come back soon.</p></div>}
         <form className="panel" onSubmit={(e) => void submit(e)} aria-busy={!!step}>
@@ -141,9 +141,9 @@ export default function UploadPage({ profile, claim, onLocal, onPublished }: { p
         <ul className="ticks">
           <li><Icon name="check" /><span><b>Screenshots from the game.</b> Press F2 in Java, or use your device’s screenshot button in Bedrock.</span></li>
           <li><Icon name="check" /><span><b>The world or a schematic.</b> The zipped folder from saves, an exported .mcworld, or a .schem or .litematic file.</span></li>
-          <li><Icon name="check" /><span><b>The real place.</b> It is pinned where it stands in the world.</span></li>
+          <li><Icon name="check" /><span><b>The real place.</b> It is pinned where it stands. Any scale is welcome.</span></li>
         </ul>
-        <p className="hint">No renders, drawings or pictures of other people’s builds.</p>
+        <p className="hint">No renders, drawings or pictures of other people’s builds. If you built as part of a team, check that you may share it.</p>
       </aside>
     </section>
   );

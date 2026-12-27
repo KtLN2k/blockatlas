@@ -4,12 +4,13 @@ export type Profile = { name: string; bio: string; location: string; color: stri
 
 const read = <T,>(key: string, fallback: T): T => {
   try {
-    const raw = localStorage.getItem(`voxely.${key}`) ?? localStorage.getItem(`blockatlas.${key}`);
+    // The two older keys hold what was saved under earlier names.
+    const raw = localStorage.getItem(`atlas.${key}`) ?? localStorage.getItem(`voxely.${key}`) ?? localStorage.getItem(`blockatlas.${key}`);
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch { return fallback; }
 };
 const write = (key: string, value: unknown): boolean => {
-  try { localStorage.setItem(`voxely.${key}`, JSON.stringify(value)); return true; } catch { return false; }
+  try { localStorage.setItem(`atlas.${key}`, JSON.stringify(value)); return true; } catch { return false; }
 };
 
 export const loadProfile = () => read<Profile | null>('profile', null);

@@ -13,7 +13,7 @@ export default function Footer() {
         <div className="cta">
           <Eyebrow>Let’s build the world together</Eyebrow>
           <h2>Have a place in mind?</h2>
-          <p>Build it in Minecraft, pin it and share the world.</p>
+          <p>Claim it, build it in Minecraft and share the world.</p>
           <a className="btn dark" {...link('upload')}>Upload your place <Icon name="arrow" size={17} /></a>
         </div>
         <Seen p={BEIJING} what="Xitucheng campus, Beijing" />
@@ -21,8 +21,8 @@ export default function Footer() {
       <div className="legal">
         <div className="wrap">
           <Wordmark />
-          <p><strong>{DISCLAIMER}</strong><br />{BRAND.name} is an independent community showcase. Builds and screenshots belong to their builders. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>.</p>
-          <nav aria-label="Footer"><a {...link('projects')}>Projects</a><a {...link('map')}>Map</a><a {...link('terms')}>Terms</a><a {...link('privacy')}>Privacy</a><a {...link('copyright')}>Copyright</a><a {...link('credits')}>Credits</a></nav>
+          <p><strong>{DISCLAIMER}</strong><br />{BRAND.name} is an independent, open platform. Builds and screenshots belong to their builders. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>.</p>
+          <nav aria-label="Footer"><a {...link('about')}>About</a><a {...link('projects')}>Projects</a><a {...link('map')}>Map</a><a {...link('terms')}>Terms</a><a {...link('privacy')}>Privacy</a><a {...link('copyright')}>Copyright</a><a {...link('credits')}>Credits</a></nav>
         </div>
       </div>
     </footer>

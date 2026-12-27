@@ -1,6 +1,11 @@
 # Voxely
 
-**Build the world together.** People rebuild real streets, landmarks and
+> Working name. The final name is not chosen yet.
+
+**The world, built together.**
+They build the world. Voxely discovers the world being built.
+
+Voxely is an open platform, not a server and not a game. People rebuild real streets, landmarks and
 hometowns inside Minecraft. Every build has screenshots from the game and a world
 or schematic to download, and stands at its real coordinates on one shared map.
 

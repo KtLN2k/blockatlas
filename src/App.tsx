@@ -52,7 +52,7 @@ export default function App() {
 
   useEffect(() => {
     const p = route.page === 'project' ? projects.find((x) => x.id === route.id) : undefined;
-    const title = { home: BRAND.tagline, projects: 'Projects', map: 'World map', upload: 'Upload', join: 'Join', privacy: 'Privacy', terms: 'Terms', copyright: 'Copyright', credits: 'Credits', review: 'Review', missing: 'Page not found', project: p?.title ?? 'Project', builder: route.page === 'builder' ? route.name : '', place: route.page === 'place' ? route.place.name : '' }[route.page];
+    const title = { home: BRAND.tagline, projects: 'Projects', map: 'World map', upload: 'Upload', join: 'Join', privacy: 'Privacy', terms: 'Terms', copyright: 'Copyright', credits: 'Credits', about: 'About', review: 'Review', missing: 'Page not found', project: p?.title ?? 'Project', builder: route.page === 'builder' ? route.name : '', place: route.page === 'place' ? route.place.name : '' }[route.page];
     document.title = route.page === 'home' ? `${BRAND.name}: ${title}` : `${title} · ${BRAND.name}`;
   }, [route, projects]);
 
@@ -87,7 +87,7 @@ export default function App() {
         )}
         {route.page === 'join' && <JoinPage profile={profile} count={projects.filter((p) => p.mine).length} onSave={(p) => { setProfile(p); saveProfile(p); }}><MyPlaces /></JoinPage>}
         {route.page === 'review' && <ReviewPage />}
-        {(route.page === 'privacy' || route.page === 'terms' || route.page === 'copyright' || route.page === 'credits') && <Legal page={route.page} />}
+        {(route.page === 'privacy' || route.page === 'terms' || route.page === 'copyright' || route.page === 'credits' || route.page === 'about') && <Legal page={route.page} />}
         {route.page === 'missing' && (
           <section className="wrap page empty-page"><meta name="robots" content="noindex" /><h1>This page is still an empty plot.</h1><p className="lede">The link may be old or mistyped.</p><a className="btn dark" {...link('')}>Back to the home page</a></section>
         )}

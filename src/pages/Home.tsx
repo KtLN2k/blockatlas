@@ -6,8 +6,8 @@ import { link } from '../lib/router';
 
 const KINDS = [['Landmarks', 'pin'], ['Cities', 'cube'], ['Campuses', 'map'], ['Villages', 'heart'], ['Nature', 'spark']] as const;
 const STEPS = [
-  ['search', 'Search a real place', 'Your street, Central Park, the village you grew up in. See if it is built or still open.'],
-  ['cube', 'Build it in Minecraft', 'Recreate it block by block. Take screenshots in the game, export the world or a schematic, and pin it where it really stands.'],
+  ['search', 'Search a real place', 'Your street, Central Park, the village you grew up in. See who built it, or that it is still open.'],
+  ['cube', 'Claim it and build it', 'Build in your own Minecraft, at any scale and on your own. Then upload screenshots from the game with the world or a schematic.'],
   ['download', 'Download and walk in', 'Every build here comes with its world or schematic, so you can open it in your own Minecraft.'],
 ] as const;
 
@@ -27,10 +27,10 @@ export default function Home({ projects }: { projects: Project[] }) {
         <div className="grid-lines" aria-hidden="true" />
         <div className="wrap">
           <div className="hero-text">
-            <Eyebrow>The world, rebuilt in blocks</Eyebrow>
+            <Eyebrow>Rebuilt block by block</Eyebrow>
             <h1 className="big-wordmark" aria-label={BRAND.name}>{BRAND.dark}<span>{BRAND.green}</span></h1>
-            <p className="sub">Build the world <em>together.</em></p>
-            <p className="lede">Real places rebuilt inside Minecraft by the people who know them. See them in the game, download the world, walk in, and pin the place you built on the world map.</p>
+            <p className="sub">The world, built <em>together.</em></p>
+            <p className="lede">The open map of real places built in Minecraft, by anyone and anywhere. See who built a place, download its world and walk in, or claim a spot that nobody has built yet.</p>
             <div className="actions">
               <a className="btn dark" {...link('projects')}>Explore projects <Icon name="arrow" /></a>
               <a className="btn light" {...link('upload')}><Icon name="upload" /> Upload your place</a>
@@ -66,7 +66,7 @@ export default function Home({ projects }: { projects: Project[] }) {
         <div className="purpose-card">
           <Eyebrow>For builders</Eyebrow>
           <h2>Building with <em>Purpose.</em></h2>
-          <p>Every place has someone who knows it best. <b>{BRAND.name}</b> gives your build a home: its real spot on the map, its story, and your name on it.</p>
+          <p>Any builder, any real place, any scale. <b>{BRAND.name}</b> gives your build a home: its real spot on the map, its story, and your name on it.</p>
           <a className="text-link" {...link('join')}>Become a builder <Icon name="arrow" size={16} /></a>
         </div>
         <ul className="kinds">{KINDS.map(([label, icon]) => <li key={label}><i><Icon name={icon} size={18} /></i>{label}</li>)}</ul>
@@ -77,8 +77,8 @@ export default function Home({ projects }: { projects: Project[] }) {
           <div>
             <Eyebrow>How it works</Eyebrow>
             <h2>From real place to <em>shared world.</em></h2>
-            <p className="lede">Three steps from a spot on the map to a place anyone can visit.</p>
-            <a className="text-link" {...link('map')}>Find a place <Icon name="arrow" size={16} /></a>
+            <p className="lede">{BRAND.slogan}</p>
+            <a className="text-link" {...link('about')}>What {BRAND.name} is <Icon name="arrow" size={16} /></a>
           </div>
           <div className="orbit" aria-hidden="true">
             <span className="ring r1" /><span className="ring r2" />

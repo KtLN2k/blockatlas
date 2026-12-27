@@ -2,6 +2,7 @@
 // so links look right when shared and search engines see what a page is about.
 import { listProjects, PUBLIC } from './projects';
 import type { Env } from './http';
+import { BRAND } from '../src/lib/brand';
 import { nameKey } from './profile';
 import { seedProjects } from '../src/data/projects';
 
@@ -9,13 +10,14 @@ export type Meta = { title: string; description: string; image?: string; status?
 type PageEnv = Env & { ASSETS: Fetcher };
 
 const FIXED: Record<string, Meta> = {
-  projects: { title: 'Projects', description: 'Real places rebuilt in Minecraft, with screenshots from the game and a world or schematic to download.' },
-  map: { title: 'World map', description: 'Every build at its real coordinates. Search a place to see if it is built or still open.' },
+  projects: { title: 'Projects', description: 'Minecraft builds of real places by any builder, with screenshots from the game and a world or schematic to download.' },
+  map: { title: 'World map', description: 'Every Minecraft build at its real coordinates. Search a place to see who built it, or claim it while it is open.' },
   upload: { title: 'Upload', description: 'Share a real place you rebuilt in Minecraft: screenshots, the world or schematic, and where it stands.' },
   join: { title: 'Join', description: 'Put your builder name on a real place.' },
-  privacy: { title: 'Privacy', description: 'What Voxely keeps, what it does not, and your choices.' },
-  terms: { title: 'Terms', description: 'The rules for using Voxely.' },
-  credits: { title: 'Credits', description: 'The builders and licences behind the Minecraft builds that opened Voxely.' },
+  privacy: { title: 'Privacy', description: `What ${BRAND.name} keeps, what it does not, and your choices.` },
+  terms: { title: 'Terms', description: `The rules for using ${BRAND.name}.` },
+  about: { title: 'About', description: 'The open platform for Minecraft builds of real places: find them on a map, download them, or claim a place nobody has built yet.' },
+  credits: { title: 'Credits', description: `The builders and licences behind the Minecraft builds that opened ${BRAND.name}.` },
   copyright: { title: 'Copyright', description: 'How to report work that was used without permission.' },
 };
 const missing: Meta = { title: 'Page not found', description: 'The link may be old or mistyped.', status: 404, hidden: true };
@@ -50,9 +52,9 @@ export async function page(request: Request, env: PageEnv): Promise<Response> {
   const url = new URL(request.url);
   const [shell, meta] = await Promise.all([
     env.ASSETS.fetch(new URL('/', url)),
-    metaFor(env, url).catch((err): Meta => { console.error('page meta', err instanceof Error ? err.message : err); return { title: 'Voxely', description: '' }; }),
+    metaFor(env, url).catch((err): Meta => { console.error('page meta', err instanceof Error ? err.message : err); return { title: BRAND.tagline, description: '' }; }),
   ]);
-  const title = `${meta.title} · Voxely`;
+  const title = `${meta.title} · ${BRAND.name}`;
   const set = (value: string) => ({ element(e: Element) { e.setAttribute('content', value); } });
   let out = new HTMLRewriter()
     .on('title', { element(e) { e.setInnerContent(title); } })

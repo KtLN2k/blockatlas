@@ -1,6 +1,7 @@
 // Place search through OpenStreetMap Nominatim. Its policy: no autocomplete,
 // at most one request per second for the whole app, cache results, identify
 // the app, and show attribution. All of that is enforced here.
+import { BRAND } from '../src/lib/brand';
 import { useLimit } from './ratelimit';
 
 export type Place = {
@@ -70,7 +71,7 @@ export async function geocode(db: D1Database | undefined, query: string, fetcher
   })}`;
   try {
     const res = await fetcher(url, {
-      headers: { 'user-agent': 'Voxely/0.3 (+https://github.com/KtLN2k/blockatlas)', accept: 'application/json' },
+      headers: { 'user-agent': `${BRAND.name}/0.4 (+https://github.com/KtLN2k/blockatlas)`, accept: 'application/json' },
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) return { error: 'unavailable' };
