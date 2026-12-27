@@ -15,7 +15,7 @@ for (const [size, width] of [['desktop', 1280], ['phone', 390]] as const) {
       await page.goto(path);
       await expect(page.locator('main h1')).toBeVisible();
       const { violations } = await new AxeBuilder({ page }).exclude('.wordmark').exclude('.big-wordmark').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']).analyze();
-      expect(violations.map((v) => `${path} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+      expect(violations.map((v) => `${path} ${v.id}: ${v.nodes.slice(0, 3).map((n) => `${n.target.join(' ')} ${n.any[0]?.message ?? ''}`).join(' | ')}`)).toEqual([]);
     }
   });
 }
@@ -27,7 +27,7 @@ test('the signed-in pages pass it too', async ({ page }) => {
     await expect(page.locator('main h1')).toBeVisible();
     await page.waitForTimeout(400);
     const { violations } = await new AxeBuilder({ page }).exclude('.wordmark').exclude('.big-wordmark').analyze();
-    expect(violations.map((v) => `${path} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+    expect(violations.map((v) => `${path} ${v.id}: ${v.nodes.slice(0, 3).map((n) => `${n.target.join(' ')} ${n.any[0]?.message ?? ''}`).join(' | ')}`)).toEqual([]);
   }
 });
 
@@ -60,7 +60,7 @@ test('a hostile name stays text inside the page head', async ({ page }) => {
   const name = '"><script>window.__hit=1</script><b>';
   await page.goto(`/place?${new URLSearchParams({ name, lat: '1', lng: '1' })}`);
   expect(await page.locator('meta[name=description]').getAttribute('content')).toContain(name);
-  expect(await page.evaluate(() => [(window as any).__hit, [...document.scripts].filter((s) => s.textContent).length])).toEqual([undefined, 0]);
+  expect(await page.evaluate(() => [(window as any).__hit, [...document.scripts].filter((s) => s.textContent && s.type !== 'application/ld+json').length])).toEqual([undefined, 0]);
 });
 
 test('a page that breaks says so, and the error is counted', async ({ page }) => {
@@ -85,4 +85,25 @@ test('the daily jobs can be started from outside, once', async ({ request }) => 
   const first = await request.get('/api/nightly');
   expect(first.status()).toBe(200);
   expect(await (await request.get('/api/nightly')).json()).toEqual({ ok: true, ran: false });
+});
+
+test('a missing file is a 404, and is never kept for long', async ({ request }) => {
+  for (const path of ['/assets/old-1234.js', '/builds/none.webp', '/not-there']) {
+    const res = await request.get(path);
+    expect(res.status(), path).toBe(404);
+    expect(res.headers()['cache-control'] ?? '', path).not.toContain('immutable');
+  }
+  expect((await request.get('/review')).status()).toBe(200);
+});
+
+test('a tab that was open during an update loads the new version', async ({ page }) => {
+  await page.route('https://tile.openstreetmap.org/**', (r) => r.abort());
+  await page.goto('/');
+  let gone = true;
+  await page.route('**/assets/JoinPage-*.js', (r) => (gone ? r.fulfill({ status: 404, contentType: 'text/html', body: 'gone' }) : r.continue()));
+  const again = page.waitForEvent('load');
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Join' }).click();
+  gone = false;
+  await again;
+  await expect(page.locator('main h1')).toContainText('Put your name on a');
 });

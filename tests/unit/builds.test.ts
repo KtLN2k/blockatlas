@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { GAMES, seedProjects, TAGS } from '../../src/data/projects';
@@ -9,6 +10,7 @@ it.each(seedProjects.map((p) => [p.id, p] as const))('%s is complete: screenshot
   for (const src of p.images!) for (const file of [src, src.replace('-1600.', '-640.')]) expect(existsSync(`public${file}`), file).toBe(true);
   const file = readFileSync(`public${p.world!.url}`);
   expect(file.length).toBe(p.world!.bytes);
+  expect(createHash('sha256').update(file).digest('hex')).toBe(p.world!.sha256);
   expect(file.length).toBeLessThan(25 * 1024 * 1024); // the largest file Cloudflare Pages serves
   expect(await worldProblem(p.world!.name, new Uint8Array(file))).toBeNull();
   expect(readFileSync(`public${p.credit!.licenceFile}`, 'utf8')).toMatch(/MIT License|GNU GENERAL PUBLIC LICENSE|Apache License/);

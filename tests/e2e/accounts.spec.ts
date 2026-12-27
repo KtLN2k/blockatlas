@@ -33,7 +33,7 @@ test('a new builder picks a name, edits it, signs out', async ({ page, context }
   await page.getByLabel('Town').fill('Rotterdam');
   await page.getByRole('button', { name: 'Save profile' }).click();
   await expect(page.getByText('Saved.')).toBeVisible();
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await page.goto('/join');
   await expect(page.getByRole('link', { name: 'Continue with Google' })).toBeVisible();
 });

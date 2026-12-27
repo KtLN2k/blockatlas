@@ -4,7 +4,7 @@ const MB = 1024 * 1024;
 export const WORLD_ACCEPT = '.zip,.mcworld,.schem,.schematic,.litematic';
 const WORLD_TYPES = /\.(zip|mcworld|schem|schematic|litematic)$/i;
 const SCHEMATIC = /\.(schem|schematic|litematic)$/i;
-const RISKY = /\.(exe|dll|bat|cmd|com|scr|msi|ps1|vbs|js|jse|wsf|hta|jar|class|sh|app|dmg|pkg|deb|apk|lnk|url|html?|svg|py|php|docm|xlsm)$/i;
+const RISKY = /\.(exe|dll|bat|cmd|com|scr|msi|ps1|vbs|js|jse|wsf|hta|jar|class|sh|app|dmg|pkg|deb|apk|lnk|url|html?|svg|py|php|docm|xlsm|pptm|cpl|pif|vbe|wsh|psm1|reg|scf|inf|xll|appx|msix|iso|img|cab|rar|7z)$/i;
 
 /** Returns what is wrong in one sentence, or null when the file is fine. */
 export async function worldProblem(name: string, b: Uint8Array<ArrayBuffer>): Promise<string | null> {
@@ -25,9 +25,15 @@ export async function worldProblem(name: string, b: Uint8Array<ArrayBuffer>): Pr
   const text = new TextDecoder();
   for (let n = 0; n < count; n++) {
     if (at + 46 > b.length || v.getUint32(at, true) !== 0x02014b50) return 'This zip file is damaged.';
+    if (v.getUint16(at + 8, true) & 1) return 'This zip file is locked with a password, so we cannot look inside.';
+    // On Unix a zip can hold links that point outside its own folder.
+    if ((v.getUint16(at + 40, true) & 0xf000) === 0xa000) return 'This zip file has links inside. Zip the plain world folder.';
     unpacked += v.getUint32(at + 24, true);
     const len = v.getUint16(at + 28, true);
     const file = text.decode(b.subarray(at + 46, at + 46 + len));
+    // The name in the list and at the file itself must agree, or programs could see different files than we do.
+    const start = v.getUint32(at + 42, true);
+    if (start + 30 + len > b.length || v.getUint32(start, true) !== 0x04034b50 || v.getUint16(start + 26, true) !== len || text.decode(b.subarray(start + 30, start + 30 + len)) !== file) return 'This zip file is damaged.';
     if (/(^|[\\/])\.\.([\\/]|$)|^[\\/]|^[a-z]:/i.test(file)) return 'This zip file has unsafe paths inside.';
     if (RISKY.test(file)) return `This zip has a file we do not allow: ${file.split(/[\\/]/).pop()!.slice(0, 60)}`;
     if (/(^|\/)level\.dat$/i.test(file)) level = true;

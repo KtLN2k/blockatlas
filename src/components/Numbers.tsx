@@ -4,6 +4,7 @@ import { api, messageOf } from '../lib/api';
 type Numbers = {
   days: { day: string; views: number }[]; pages: { page: string; views: number }[];
   errors: { page: string; message: string; count: number; last: string }[];
+  log: { at: string; action: string; who: string; what: string }[];
   totals: { builders: number; published: number; downloads: number; stored: number }; storage: string; backup: { last: string; note: string } | null;
 };
 
@@ -21,7 +22,8 @@ export default function Numbers() {
       <h2>Numbers</h2>
       <dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       {n.pages.length > 0 && <table><caption>Views by page</caption><tbody>{n.pages.map((p) => <tr key={p.page}><th scope="row">{p.page}</th><td>{p.views.toLocaleString('en')}</td></tr>)}</tbody></table>}
-      {n.errors.length > 0 ? <table><caption>Errors visitors saw</caption><tbody>{n.errors.map((e) => <tr key={e.page + e.message}><th scope="row">{e.page}: {e.message}</th><td>{e.count}</td></tr>)}</tbody></table> : <p className="hint">No page errors in the last 14 days.</p>}
+      {n.errors.length > 0 ? <table><caption>Errors, on pages and on the server</caption><tbody>{n.errors.map((e) => <tr key={e.page + e.message}><th scope="row">{e.page}: {e.message}</th><td>{e.count}</td></tr>)}</tbody></table> : <p className="hint">No errors in the last 14 days.</p>}
+      {n.log.length > 0 && <table><caption>Last decisions</caption><tbody>{n.log.map((l, i) => <tr key={i}><th scope="row">{l.who}: {l.action}, {l.what}</th><td>{l.at.slice(0, 16)}</td></tr>)}</tbody></table>}
     </div>
   );
 }

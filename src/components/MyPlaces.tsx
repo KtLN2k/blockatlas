@@ -30,6 +30,7 @@ export default function MyPlaces() {
               <span className={`state ${p.status}`}>{STATE[p.status!]}</span>
               {p.note && <p className="why">{p.note}</p>}
               <div className="why">
+                {(p.status === 'rejected' || p.status === 'draft') && asking !== p.id && <a className="text-link" {...link(`upload?edit=${encodeURIComponent(p.id)}`)} aria-label={`Change ${p.title} and send it again`}>Change and send again</a>}
                 {asking === p.id
                   ? <span className="actions"><button type="button" className="btn small red" onClick={() => void remove(p.id)}>Delete for good</button><button type="button" className="btn light small" onClick={() => setAsking('')}>Keep it</button></span>
                   : <button type="button" className="text-link" onClick={() => setAsking(p.id)} aria-label={`Delete ${p.title}`}>Delete</button>}

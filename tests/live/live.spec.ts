@@ -6,7 +6,7 @@ test('every page opens without an error, with a real map', async ({ page }) => {
   const problems: string[] = [];
   page.on('pageerror', (e) => problems.push(e.message));
   page.on('response', (r) => { if (r.status() >= 500) problems.push(`${r.status()} ${r.url()}`); });
-  for (const path of ['/', '/projects', '/map', '/upload', '/join', '/project/shenzhen-middle-school', '/builder/FORMS%20team', '/privacy', '/terms', '/copyright', '/credits', '/about']) {
+  for (const path of ['/', '/projects', '/map', '/upload', '/join', '/project/shenzhen-middle-school', '/builder/FORMS%20team', '/privacy', '/terms', '/copyright', '/credits', '/about', '/contact']) {
     const res = await page.goto(path);
     expect(res!.status(), path).toBe(200);
     await expect(page.locator('main h1'), path).toBeVisible();
@@ -38,6 +38,18 @@ test('the doors that must be closed are closed', async ({ request, baseURL }) =>
   expect(home.headers()).toMatchObject({ 'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff' });
   expect(home.headers()['strict-transport-security']).toContain('max-age=');
   expect((await request.get('/project/not-there')).status()).toBe(404);
+});
+
+test('the newest version is live, and all its parts work', async ({ page, request }) => {
+  await page.goto('/');
+  const wanted = process.env.GITHUB_EVENT_NAME === 'push' ? process.env.GITHUB_SHA : undefined;
+  if (wanted) await expect(page.locator('meta[name=version]')).toHaveAttribute('content', wanted);
+  expect(await (await request.get('/api/health')).json()).toMatchObject({ ok: true, database: true, files: true });
+  for (const path of ['/project/shenzhen-middle-school', '/contact', '/not-there']) {
+    const h = (await request.get(path)).headers();
+    expect(h, path).toMatchObject({ 'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff' });
+    expect(h['content-security-policy'], path).toContain("frame-ancestors 'none'");
+  }
 });
 
 test('the old address forwards here', async ({ page, baseURL }) => {

@@ -3,6 +3,7 @@ import type { Project } from '../data/projects';
 import { PlaceSearch } from '../components/PlaceSearch';
 import { ProjectCard } from '../components/ProjectCard';
 import { Eyebrow, Icon } from '../components/ui';
+import { plain } from '../lib/geo';
 import { link } from '../lib/router';
 
 export default function Projects({ projects, loading, offline }: { projects: Project[]; loading: boolean; offline: boolean }) {
@@ -10,8 +11,8 @@ export default function Projects({ projects, loading, offline }: { projects: Pro
   const [query, setQuery] = useState('');
   const [tag, setTag] = useState('All');
   const tags = ['All', ...new Set(projects.map((p) => p.tag))];
-  const q = query.trim().toLowerCase();
-  const shown = projects.filter((p) => (tag === 'All' || p.tag === tag) && `${p.title} ${p.place} ${p.country} ${p.builder}`.toLowerCase().includes(q));
+  const q = plain(query);
+  const shown = projects.filter((p) => (tag === 'All' || p.tag === tag) && plain(`${p.title} ${p.place} ${p.country} ${p.builder}`).includes(q));
   if (sort === 'liked') shown.sort((a, b) => (b.likes ?? -1) - (a.likes ?? -1));
   return (
     <section className="wrap page">

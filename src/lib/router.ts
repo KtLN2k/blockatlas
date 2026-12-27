@@ -2,7 +2,8 @@ import { useSyncExternalStore, type MouseEvent } from 'react';
 import { placeFromQuery, type PlaceResult } from './geo';
 
 export type Route =
-  | { page: 'home' | 'projects' | 'map' | 'upload' | 'join' | 'privacy' | 'terms' | 'copyright' | 'credits' | 'about' | 'review' | 'missing' }
+  | { page: 'home' | 'projects' | 'map' | 'join' | 'privacy' | 'terms' | 'copyright' | 'credits' | 'about' | 'contact' | 'review' | 'missing' }
+  | { page: 'upload'; edit: string | null }
   | { page: 'project'; id: string }
   | { page: 'builder'; name: string }
   | { page: 'place'; place: PlaceResult };
@@ -17,7 +18,8 @@ export function parse(pathname: string, search = ''): Route {
   const id = decode(tail);
   if (!tail) {
     if (head === '') return { page: 'home' };
-    if (head === 'projects' || head === 'map' || head === 'upload' || head === 'join' || head === 'privacy' || head === 'terms' || head === 'copyright' || head === 'credits' || head === 'about' || head === 'review') return { page: head };
+    if (head === 'projects' || head === 'map' || head === 'join' || head === 'privacy' || head === 'terms' || head === 'copyright' || head === 'credits' || head === 'about' || head === 'contact' || head === 'review') return { page: head };
+    if (head === 'upload') return { page: 'upload', edit: new URLSearchParams(search).get('edit') };
     if (head === 'place') {
       const place = placeFromQuery(search.replace(/^\?/, ''));
       return place ? { page: 'place', place } : { page: 'missing' };

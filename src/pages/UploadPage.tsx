@@ -3,7 +3,7 @@ import { GAMES, MAX_SHOTS, MIN_SHOT, seedProjects, TAGS, type Project } from '..
 import { PlaceList, usePlaceSearch } from '../components/PlaceSearch';
 import { SignInButton } from '../components/SignIn';
 import { Eyebrow, Icon, INDEPENDENT, Shot as Picture } from '../components/ui';
-import { messageOf } from '../lib/api';
+import { api, messageOf } from '../lib/api';
 import { suggestPlaces, type PlaceResult } from '../lib/geo';
 import { useMe } from '../lib/me';
 import { publish } from '../lib/publish';
@@ -11,9 +11,12 @@ import { link } from '../lib/router';
 import { shrinkImage, toDataUrl, type Profile } from '../lib/store';
 import { WORLD_ACCEPT, worldProblem } from '../lib/worldfile';
 
-type Shot = { id: number; blob: Blob; url: string };
+/** A picture without a blob is already on the server. */
+type Shot = { id: number; blob?: Blob; url: string };
+const fileId = (url: string) => url.split('/').pop()!;
 
-export default function UploadPage({ profile, claim, onLocal, onPublished }: { profile: Profile | null; claim: PlaceResult | null; onLocal: (p: Project) => string; onPublished: () => void }) {
+export default function UploadPage({ edit, profile, claim: claimed, onLocal, onPublished }: { edit: string | null; profile: Profile | null; claim: PlaceResult | null; onLocal: (p: Project) => string; onPublished: () => void }) {
+  const claim = edit ? null : claimed;
   const { me, open, uploads, maxWorldMb } = useMe();
   const [place, setPlace] = useState<PlaceResult | null>(claim);
   const [placeText, setPlaceText] = useState(claim?.displayName ?? '');
@@ -28,6 +31,20 @@ export default function UploadPage({ profile, claim, onLocal, onPublished }: { p
   const [result, setResult] = useState<{ id: string; status: string } | null>(null);
   const search = usePlaceSearch();
   const count = useRef(0);
+  // Changing a place that is already on the server.
+  const [old, setOld] = useState<Project | null>(null);
+  const [lost, setLost] = useState('');
+  useEffect(() => {
+    if (!edit || !me) return;
+    api<{ project: Project }>(`projects/${encodeURIComponent(edit)}`).then(({ project: p }) => {
+      if (!p.mine || (p.status !== 'draft' && p.status !== 'rejected')) return setLost('Only a draft, or a place that needs changes, can be changed.');
+      setOld(p);
+      setPlace({ name: p.place, displayName: `${p.place}, ${p.country}`, lat: p.lat, lng: p.lng, country: p.country, osm: p.osm });
+      setPlaceText(`${p.place}, ${p.country}`);
+      setForm({ title: p.title, tag: p.tag, game: p.game ?? GAMES[0], scale: p.scale ?? '', story: p.story, lat: String(p.lat), lng: String(p.lng), country: p.country });
+      setShots((p.images ?? []).map((url) => ({ id: ++count.current, url })));
+    }, (e) => setLost(messageOf(e)));
+  }, [edit, me]);
   const live = useRef(shots);
   live.current = shots;
   useEffect(() => () => live.current.forEach((s) => URL.revokeObjectURL(s.url)), []);
@@ -57,7 +74,7 @@ export default function UploadPage({ profile, claim, onLocal, onPublished }: { p
     if (!(Math.abs(lat) <= 90) || !(Math.abs(lng) <= 180)) return setError(manual ? 'Check the coordinates. Latitude runs from -90 to 90, longitude from -180 to 180.' : 'Search for the real place and pick it from the list.');
     if (!placeText.trim()) return setError('Say which real place this is.');
     if (!shots.length) return setError('Add at least one screenshot taken inside Minecraft.');
-    if (!world) return setError('Add the world or schematic file, so people can download your build.');
+    if (!world && !old?.world) return setError('Add the world or schematic file, so people can download your build.');
     if (!own) return setError('Confirm that this is your own build, shown in screenshots from Minecraft.');
     setError('');
     const draft = {
@@ -66,7 +83,7 @@ export default function UploadPage({ profile, claim, onLocal, onPublished }: { p
     };
     if (open) {
       try {
-        setResult(await publish(draft, shots.map((s) => s.blob), world, (done, of, what) => setStep({ done, of, what })));
+        setResult(await publish(draft, shots.flatMap((s) => s.blob ?? []), world, (done, of, what) => setStep({ done, of, what }), old ? { id: old.id, keep: shots.filter((s) => !s.blob).map((s) => fileId(s.url)) } : undefined));
         onPublished();
         window.scrollTo({ top: 0, behavior: 'instant' });
       } catch (err) { setError(messageOf(err)); }
@@ -75,7 +92,7 @@ export default function UploadPage({ profile, claim, onLocal, onPublished }: { p
     }
     const slug = draft.title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'place';
     const { ownBuild: _, ...details } = draft;
-    setError(onLocal({ ...details, world: { name: world.name, bytes: world.size }, id: `${slug}-${Date.now().toString(36)}`, builder, images: await Promise.all(shots.map((s) => toDataUrl(s.blob))), mine: true, createdAt: new Date().toISOString() }));
+    setError(onLocal({ ...details, world: { name: world!.name, bytes: world!.size }, id: `${slug}-${Date.now().toString(36)}`, builder, images: await Promise.all(shots.map((s) => toDataUrl(s.blob!))), mine: true, createdAt: new Date().toISOString() }));
   };
 
   if (result) return (
@@ -89,14 +106,16 @@ export default function UploadPage({ profile, claim, onLocal, onPublished }: { p
     </section>
   );
 
+  if (lost) return <section className="wrap page empty-page"><h1>This place can’t be changed.</h1><p className="lede">{lost}</p><a className="btn dark" {...link('join')}>Your places</a></section>;
   const closed = open && !uploads;
   return (
     <section className="wrap page split">
       <div>
         <Eyebrow>Upload</Eyebrow>
-        <h1>{claim ? <>Build <em>{claim.name}.</em></> : <>Share your <em>place.</em></>}</h1>
+        <h1>{old ? <>Change your <em>place.</em></> : claim ? <>Build <em>{claim.name}.</em></> : <>Share your <em>place.</em></>}</h1>
         <p className="lede">Open to every builder and every real place. Build it in your own Minecraft, then share your screenshots and the world here.</p>
         {me !== undefined && !builder && <div className="notice"><p>{open && !me ? 'Sign in to upload. Your place carries your builder name.' : 'First, give yourself a builder name.'}</p>{open && !me ? <SignInButton back="/upload" /> : <a className="btn dark small" {...link('join')}>Create my profile <Icon name="arrow" size={16} /></a>}</div>}
+        {old?.note && <div className="notice"><p><b>What to change:</b> {old.note}</p></div>}
         {closed && <div className="notice"><p>Uploads are paused for the moment. Please come back soon.</p></div>}
         <form className="panel" onSubmit={(e) => void submit(e)} aria-busy={!!step}>
           <div className="field">
@@ -126,13 +145,14 @@ export default function UploadPage({ profile, claim, onLocal, onPublished }: { p
           <div className="field">
             <label className="drop"><Icon name="cube" size={26} /><strong>Add the world or schematic</strong><span>Zipped world, .mcworld, .schem, .schematic or .litematic, up to {maxWorldMb} MB</span><input type="file" accept={WORLD_ACCEPT} disabled={checking} onChange={(e) => { void addWorld(e.target.files?.[0]); e.target.value = ''; }} /></label>
             <p className="hint" role="status">{checking ? 'Looking inside the file…' : ''}</p>
+            {!world && old?.world && <div className="file-row"><Icon name="check" /><span>{old.world.name} stays, unless you add another file</span></div>}
             {world && <div className="file-row"><Icon name="check" /><span>{world.name}</span><button type="button" className="text-link" onClick={() => setWorld(null)}>Remove</button></div>}
           </div>
           <label className="check"><input type="checkbox" checked={own} onChange={(e) => setOwn(e.target.checked)} /><span>This is my own Minecraft build, or I may share it. The screenshots were taken inside the game.</span></label>
           <p className="independent">{INDEPENDENT} You share your own work here, not with the makers of the game. Your build stays yours.</p>
           {error && <p className="error" role="alert">{error}</p>}
           {step ? <div className="progress" role="status"><span>{step.what}…</span><div><i style={{ width: `${(100 * (step.done + 0.5)) / step.of}%` }} /></div></div>
-            : <button className="btn dark" disabled={!builder || closed}>{open ? 'Send for review' : 'Save my draft'} <Icon name="arrow" /></button>}
+            : <button className="btn dark" disabled={!builder || closed || (!!edit && !old)}>{open ? 'Send for review' : 'Save my draft'} <Icon name="arrow" /></button>}
           <p className="hint">{open ? <>Upload only your own work. By sending it you accept the <a {...link('terms')}>terms</a>.</> : 'Publishing for everyone opens with sign-in. Until then your draft is saved in this browser only, and your world file stays on your device.'}</p>
         </form>
       </div>

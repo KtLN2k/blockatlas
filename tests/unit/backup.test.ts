@@ -32,10 +32,12 @@ it('the nightly tidy removes only what has expired', async () => {
     a.db.prepare("INSERT INTO projects (id, user_id, title, place, country, lat, lng, tag, game) VALUES ('new', 'u1', 't', 'x', 'y', 1, 1, 'City', 'Minecraft Java')"),
     a.db.prepare("INSERT INTO images VALUES ('i1', 'old', 1, 1, 1, 1)"),
   ]);
+  for (const [id, status, age] of [['m1', 'closed', 200], ['m2', 'closed', 10], ['m3', 'open', 400]] as const) await a.db.prepare(`INSERT INTO messages (id, topic, note, status, created_at, closed_at) VALUES (?1, 'other', 'x', ?2, datetime('now', ?3), CASE ?2 WHEN 'closed' THEN datetime('now', ?3) END)`).bind(id, status, `-${age} days`).run();
   await store.env.FILES_KV.put('image/i1', 'x');
   await tidy({ DB: a.db, FILES_KV: store.env.FILES_KV });
   expect((await a.db.prepare('SELECT token_hash FROM sessions').all()).results).toEqual([{ token_hash: 'live' }]);
   expect((await a.db.prepare('SELECT id FROM projects ORDER BY id').all()).results).toEqual([{ id: 'new' }, { id: 'p1' }]);
+  expect((await a.db.prepare('SELECT id FROM messages ORDER BY id').all()).results).toEqual([{ id: 'm2' }, { id: 'm3' }]);
   expect(await store.env.FILES_KV.get('image/i1')).toBeNull();
 });
 

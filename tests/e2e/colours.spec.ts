@@ -27,6 +27,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 }
 
 test('light and dark settings paint the same page', async ({ page }) => {
+  await page.route('**/api/projects', (r) => r.fulfill({ json: { projects: [] } }));
   await page.route('https://tile.openstreetmap.org/**', (r) => r.abort());
   const shots: Buffer[] = [];
   for (const colorScheme of ['light', 'dark'] as const) {

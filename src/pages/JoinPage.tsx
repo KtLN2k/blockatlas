@@ -11,7 +11,8 @@ const PROBLEMS: Record<string, string> = {
   expired: 'That sign-in took too long. Please try again.',
   cancelled: 'Sign-in was cancelled. You can try again any time.',
   failed: 'Google could not confirm the sign-in. Please try again.',
-  suspended: 'This account is suspended. Write to us if you think that is a mistake.',
+  busy: 'Too many tries. Please wait a few minutes.',
+  suspended: 'This account is suspended. Write to us on the contact page if you think that is a mistake.',
 };
 type Fields = { name: string; bio: string; location: string; color: string };
 
@@ -54,6 +55,8 @@ function Account({ me }: { me: Me }) {
         <a className="btn light small" {...link(`builder/${encodeURIComponent(me.name!)}`)}>See my page</a>
         {me.role !== 'builder' && <a className="btn light small" {...link('review')}>Review uploads</a>}
         <button type="button" className="btn light small" onClick={() => run(() => api('auth/signout', { method: 'POST' }))}>Sign out</button>
+        <button type="button" className="btn light small" onClick={() => run(() => api('auth/signout', { method: 'POST', json: { everywhere: true } }))}>Sign out on all devices</button>
+        <a className="btn light small" href="/api/me/export" download>Download my data</a>
       </div>
       {sure ? (
         <div className="danger"><p>This deletes your profile, your places, their pictures and world files. It cannot be undone.</p>
