@@ -1,13 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { request as raw } from 'node:http';
-import { expect, test, type APIRequestContext, type BrowserContext } from '@playwright/test';
+import { expect, test, type APIRequestContext, type APIResponse, type BrowserContext } from '@playwright/test';
 import { zip } from '../unit/zip';
 import { signInAs, sql } from './people';
 
-// The test helper writes to the same local database file, which can lock it for a moment.
-// Only the live database service is free of that, so one retry is fair here.
-test.describe.configure({ retries: process.env.CI ? 2 : 1 });
 test.beforeEach(async ({ page }) => { await page.route('https://tile.openstreetmap.org/**', (r) => r.abort()); });
 const photo = readFileSync('tests/unit/shot.jpg');
 /** The same picture with other numbers inside, so it does not count as a copy. */
@@ -15,14 +12,16 @@ const fresh = () => { const b = Buffer.from(photo); const at = b.indexOf(Buffer.
 const WORLD = zip(['Park/level.dat', 'Park/region/r.0.0.mca']);
 const details = { title: 'Old Town', place: 'Prague', country: 'Czechia', lat: 50.1, lng: 14.4, tag: 'City', game: 'Minecraft Java', scale: '1:1', story: 'Before', ownBuild: true };
 
+/** The helper that writes sessions shares one local file with the site and can lock it for a moment. A real error fails three times. */
+const steady = async (send: () => Promise<APIResponse>) => { let res = await send(); for (let i = 0; i < 2 && res.status() === 500; i++) { await new Promise((r) => setTimeout(r, 400)); res = await send(); } return res; };
 const calls = (request: APIRequestContext, origin: string) => {
   const bytes = (type: string) => ({ origin, 'content-type': type });
   return {
-    start: async (more = {}) => (await (await request.post('/api/projects', { headers: { origin }, data: { ...details, ...more } })).json()).id as string,
-    image: (id: string, data = fresh()) => request.post(`/api/projects/${id}/images`, { headers: bytes('image/jpeg'), data }),
-    world: (id: string, data: Uint8Array = WORLD) => request.put(`/api/projects/${id}/world?name=park.zip`, { headers: bytes('application/octet-stream'), data: Buffer.from(data) }),
-    submit: (id: string) => request.post(`/api/projects/${id}/submit`, { headers: { origin } }),
-    review: (action: string, id: string, note = '') => request.post('/api/admin/review', { headers: { origin }, data: { action, id, note } }),
+    start: async (more = {}) => (await (await steady(() => request.post('/api/projects', { headers: { origin }, data: { ...details, ...more } }))).json()).id as string,
+    image: (id: string, data = fresh()) => steady(() => request.post(`/api/projects/${id}/images`, { headers: bytes('image/jpeg'), data })),
+    world: (id: string, data: Uint8Array = WORLD) => steady(() => request.put(`/api/projects/${id}/world?name=park.zip`, { headers: bytes('application/octet-stream'), data: Buffer.from(data) })),
+    submit: (id: string) => steady(() => request.post(`/api/projects/${id}/submit`, { headers: { origin } })),
+    review: (action: string, id: string, note = '') => steady(() => request.post('/api/admin/review', { headers: { origin }, data: { action, id, note } })),
     get: async (path: string) => (await request.get(path)).json(),
   };
 };

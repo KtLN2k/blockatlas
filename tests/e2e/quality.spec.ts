@@ -107,3 +107,14 @@ test('a tab that was open during an update loads the new version', async ({ page
   await again;
   await expect(page.locator('main h1')).toContainText('Put your name on a');
 });
+
+test('leaving while a part still loads never pulls the visitor back', async ({ page }) => {
+  await page.route('https://tile.openstreetmap.org/**', (r) => r.abort());
+  await page.goto('/');
+  let loads = 0;
+  page.on('load', () => { loads++; });
+  // What Safari does: the part counts as missing just as the page is being left.
+  await page.evaluate(() => { window.dispatchEvent(new Event('beforeunload')); window.dispatchEvent(new Event('vite:preloadError', { cancelable: true })); });
+  await page.waitForTimeout(900);
+  expect(loads).toBe(0);
+});
