@@ -20,12 +20,14 @@ test('every page opens without an error, with a real map', async ({ page }) => {
 });
 
 test('a real search finds Central Park and tells whether it is built', async ({ page }) => {
-  await page.goto('/projects');
+  await page.goto('/');
   await page.getByLabel('Search a real place').fill('Central Park, New York');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page.getByText('Results © OpenStreetMap contributors')).toBeVisible({ timeout: 15_000 });
   await page.locator('.place-results').getByRole('button', { name: /^Central Park/ }).first().click();
-  await expect(page.getByRole('heading', { name: /Nobody has built Central Park yet\.|Built here/ })).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible();
+  await expect(page.locator('.map-frame figcaption')).toContainText(/Central Park: 40\.7\d+, -73\.9\d+/);
+  await expect(page.getByRole('heading', { name: /Nobody has built Central Park here yet\.|Built here/ })).toBeVisible({ timeout: 15_000 });
 });
 
 test('the doors that must be closed are closed', async ({ request, baseURL }) => {
@@ -49,6 +51,27 @@ test('the newest version is live, and all its parts work', async ({ page, reques
     const h = (await request.get(path)).headers();
     expect(h, path).toMatchObject({ 'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff' });
     expect(h['content-security-policy'], path).toContain("frame-ancestors 'none'");
+  }
+});
+
+test('the world map shows the Americas and says how early this is', async ({ page }) => {
+  await page.goto('/map');
+  await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible();
+  await expect(page.getByText(/^\d+ builds? so far\.$/)).toBeVisible();
+  const box = (await page.locator('.map').boundingBox())!;
+  for (const name of ['Golden Gate Bridge, open', 'Machu Picchu, open', 'Sydney Opera House, open']) {
+    const p = (await page.getByRole('button', { name }).boundingBox())!;
+    expect(p.x, name).toBeGreaterThan(box.x);
+    expect(p.x + p.width, name).toBeLessThan(box.x + box.width);
+  }
+});
+
+test('while accounts are closed, no page promises them', async ({ page, request }) => {
+  test.skip((await (await request.get('/api/me')).json()).signIn, 'accounts are open');
+  for (const path of ['/', '/upload', '/join', '/project/sofia-applied-arts', '/about']) {
+    await page.goto(path);
+    await expect(page.locator('main h1')).toBeVisible();
+    for (const words of ['Upload a build', 'Upload your place', 'Become a builder', 'Create my profile']) await expect(page.getByText(words), `${path}: ${words}`).toHaveCount(0);
   }
 });
 
@@ -85,19 +108,22 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const color = (await text.evaluate((e) => getComputedStyle(e).color)).match(/\d+/g)!.slice(0, 3).map(Number) as [number, number, number];
       expect(contrast(color, behind), selector).toBeGreaterThanOrEqual(needed);
     }
-    await page.locator('.hero-art').scrollIntoViewIfNeeded();
+    await page.locator('.featured h2').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.waitForTimeout(800);
     await page.screenshot({ path: `live-pictures/${info.project.name}-${colorScheme}-below.jpg`, type: 'jpeg', quality: 70, scale: 'css' });
   });
 }
 
 test('the main pages, photographed in both settings', async ({ page }, info) => {
   test.setTimeout(120_000);
-  for (const colorScheme of ['light', 'dark'] as const) for (const [name, path] of [['projects', '/projects'], ['map', '/map'], ['project', '/project/bupt-xitucheng'], ['open-place', '/place?name=Central+Park&full=Central+Park,+New+York&lat=40.7829&lng=-73.9654'], ['upload', '/upload'], ['join', '/join'], ['rules', '/rules']] as const) {
+  for (const colorScheme of ['light', 'dark'] as const) for (const [name, path] of [['projects', '/projects'], ['map', '/map'], ['project', '/project/sofia-applied-arts'], ['open-place', '/place?name=Central+Park&full=Central+Park,+New+York&lat=40.7829&lng=-73.9654'], ['upload', '/upload'], ['join', '/join'], ['rules', '/rules']] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.goto(path);
     await expect(page.locator('main h1')).toBeVisible();
     await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => {});
     expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), `${name} ${colorScheme}`).toBe('rgb(247, 246, 236)');
     await page.screenshot({ path: `live-pictures/${info.project.name}-${colorScheme}-${name}.jpg`, type: 'jpeg', quality: 60, scale: 'css' });
+    // The place page once more, scrolled to its map.
+    if (name === 'open-place') { await page.locator('.map').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' })); await page.waitForTimeout(1500); await page.screenshot({ path: `live-pictures/${info.project.name}-${colorScheme}-place-map.jpg`, type: 'jpeg', quality: 60, scale: 'css' }); }
   }
 });

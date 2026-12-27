@@ -5,7 +5,7 @@ import { GAMES, TAGS } from '../src/data/projects';
 
 export const isModerator = (u: User | null | undefined): boolean => !!u && u.status === 'active' && u.role !== 'builder';
 
-export type ProjectInput = { title: string; place: string; country: string; lat: number; lng: number; osm: string | null; tag: string; game: string; scale: string; story: string };
+export type ProjectInput = { title: string; place: string; country: string; lat: number; lng: number; osm: string | null; tag: string; game: string; scale: string; story: string; area: boolean };
 export function checkProject(b: Record<string, unknown>): ProjectInput | { error: string } {
   const p = { title: clean(b.title, 80), place: clean(b.place, 80), country: clean(b.country, 60), scale: clean(b.scale, 12), story: clean(b.story, 2000, true) };
   if (p.title.length < 3) return { error: 'Give your project a title.' };
@@ -14,7 +14,7 @@ export function checkProject(b: Record<string, unknown>): ProjectInput | { error
   if (!TAGS.includes(b.tag as string) || !GAMES.includes(b.game as string)) return { error: 'Pick the kind of place and the edition of Minecraft.' };
   if (b.ownBuild !== true) return { error: 'Confirm that this is your own Minecraft build, shown in screenshots from the game.' };
   const osm = typeof b.osm === 'string' && /^(node|way|relation)\/\d{1,15}$/.test(b.osm) ? b.osm : null;
-  return { ...p, lat: b.lat, lng: b.lng, osm, tag: b.tag as string, game: b.game as string };
+  return { ...p, lat: b.lat, lng: b.lng, osm, tag: b.tag as string, game: b.game as string, area: b.area === true };
 }
 export const newId = (title: string): string => {
   const slug = title.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);

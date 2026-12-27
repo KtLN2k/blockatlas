@@ -75,7 +75,7 @@ test('a place that needs changes can be changed and sent again', async ({ page, 
   await page.setInputFiles('input[accept*="image"]', 'public/builds/beijing-1-1600.webp');
   await expect(page.getByAltText('Screenshot 2')).toBeVisible();
   await page.getByLabel('Story').fill('After');
-  await page.getByRole('checkbox').check();
+  await page.getByRole('checkbox', { name: /my own Minecraft build/ }).check();
   await page.screenshot({ path: info.outputPath('edit.png'), fullPage: true });
   await page.getByRole('button', { name: 'Send for review' }).click();
   await expect(page.getByRole('heading', { name: 'Your place is in review.' })).toBeVisible();
@@ -178,8 +178,8 @@ test('a place is only called open when we really looked', async ({ page }) => {
   await expect(page.getByText('We could not check whether Central Park is built.')).toBeVisible();
   await expect(page.getByText('Nobody has built')).toHaveCount(0);
   await page.unroute('**/api/projects?near=*');
-  await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.getByRole('heading', { name: 'Nobody has built Central Park yet.' })).toBeVisible();
+  await page.locator('.notice').getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('heading', { name: 'Nobody has built Central Park here yet.' })).toBeVisible();
 });
 
 test('a builder page opens in any spelling, and says so when there is no such builder', async ({ page, context, browser, baseURL }) => {
@@ -305,6 +305,9 @@ test('a pin that is somewhere else is refused, and the country comes from the ma
   const wrong = await post({ osm: 'relation/435514', lat: 32, lng: 34 });
   expect(wrong.status()).toBe(400);
   expect((await wrong.json()).error).toContain('does not stand at Prague');
+  // A private home or a school keeps only its area, whoever asks.
+  const home = (await (await post({ area: true, lat: 50.08741, lng: 14.42128 })).json()).id;
+  expect((await (await context.request.get(`/api/projects/${home}`)).json()).project).toMatchObject({ lat: 50.09, lng: 14.42 });
   const { id } = await (await post({ country: 'Atlantis' })).json();
   expect((await (await context.request.get(`/api/projects/${id}`)).json()).project.country).toBe('Czechia');
   expect((await context.request.post(`/api/projects/${id}/images`, { headers: { origin: baseURL!, 'content-type': 'image/jpeg' }, data: readFileSync('tests/unit/with-gps.jpg') })).status()).toBe(415);

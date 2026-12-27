@@ -62,13 +62,13 @@ export const seedProjects: Project[] = [
     credit: { people: 'Hu Zhongyu, Qiu Bo, Yao Chenyan, Zhang Wei and Tan Jian', licence: 'GNU GPL v3', licenceFile: '/licences/bupt-xitucheng.txt', source: 'https://github.com/tanjian1998/bupt_minecraft', changes: REPACKED },
   },
   {
-    id: 'shenzhen-middle-school', title: 'Shenzhen Middle School', place: 'Luohu, Shenzhen', country: 'China', builder: 'FORMS team', lat: 22.5556, lng: 114.1169, osm: 'relation/7239128', tag: 'Campus',
+    id: 'shenzhen-middle-school', title: 'Shenzhen Middle School', place: 'Luohu, Shenzhen', country: 'China', builder: 'FORMS team', lat: 22.56, lng: 114.12, osm: 'relation/7239128', tag: 'Campus',
     story: 'The east campus as it stood in 2010. Students and graduates worked on it from 2013 to 2020: classrooms, dormitories, canteens, the sports hall and the street outside.',
     images: shots('shenzhen', 4), game: 'Minecraft Java', version: '1.9.4', world: { url: '/worlds/shenzhen-middle-school.zip', name: 'shenzhen-middle-school.zip', bytes: 3093264, sha256: '77790146779abe44c00b6813e390d9fb76c4b7846a24c2bfefa562211d8aee69' },
     credit: { people: 'Zicong Su, Yizhou Pan and other contributors', licence: 'MIT licence', licenceFile: '/licences/shenzhen-middle-school.txt', source: 'https://github.com/ethernoy/FORMS', changes: REPACKED },
   },
   {
-    id: 'sofia-applied-arts', title: 'School of Applied Arts', place: 'Vazrazhdane, Sofia', country: 'Bulgaria', builder: 'Eduard Georgiev', lat: 42.7049, lng: 23.3129, osm: 'way/267655402', tag: 'Landmark',
+    id: 'sofia-applied-arts', title: 'School of Applied Arts', place: 'Vazrazhdane, Sofia', country: 'Bulgaria', builder: 'Eduard Georgiev', lat: 42.7, lng: 23.31, osm: 'way/267655402', tag: 'Landmark',
     story: 'The red school building on Slivnitsa Boulevard at full size, with its tower, its courtyard and a gallery inside. Paste it into any world of your own.',
     images: [1, 2, 3, 4].map((i) => `/builds/sofia-${i}.webp`), game: 'Minecraft Java', version: '1.21.3', scale: '1:1', world: { url: '/worlds/sofia-applied-arts.schem', name: 'sofia-applied-arts.schem', bytes: 82047, sha256: '5f74519b88e72b87dc19cec9832fe486e7bab07385a62c10b78d738205e58e9d' },
     credit: { people: 'Eduard Georgiev', licence: 'MIT licence', licenceFile: '/licences/sofia-applied-arts.txt', source: 'https://github.com/ergeorgiev/minecraft-schematics-world-structures', changes: 'Screenshots cut out of the builder’s collage. Schematic unchanged.' },

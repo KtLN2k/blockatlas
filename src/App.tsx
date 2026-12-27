@@ -2,13 +2,14 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { BRAND } from './lib/brand';
 import { go, link, parse, useLocation, type Route } from './lib/router';
 import { useProjects } from './lib/projects';
-import { loadProfile, saveProfile } from './lib/store';
+import { loadProfile } from './lib/store';
 import type { PlaceResult } from './lib/geo';
 import { artUrl, Icon, Wordmark } from './components/ui';
+import PageLoading from './components/Loading';
 import ErrorBoundary from './components/ErrorBoundary';
 import Footer from './components/Footer';
 import { countPage } from './lib/pulse';
-import { enterPage, useReveal } from './lib/motion';
+import { useReveal } from './lib/motion';
 import Home from './pages/Home';
 import Projects from './pages/Projects';
 import MapPage from './pages/MapPage';
@@ -29,17 +30,31 @@ const Legal = lazy(() => import('./pages/Legal'));
 const NAV = [['home', '', 'Home'], ['projects', 'projects', 'Projects'], ['map', 'map', 'Map'], ['upload', 'upload', 'Upload'], ['join', 'join', 'Join']] as const;
 
 function Header({ page, name, waiting }: { page: Route['page']; name: string | null; waiting: number }) {
+  const { open } = useMe();
+  const [menu, setMenu] = useState(false);
+  const location = useLocation();
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => setMenu(false), [location]);
+  useEffect(() => {
+    if (!menu) return;
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMenu(false); box.current?.querySelector<HTMLElement>('.menu-button')?.focus(); } };
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setMenu(false); };
+    document.addEventListener('keydown', key);
+    document.addEventListener('pointerdown', away);
+    return () => { document.removeEventListener('keydown', key); document.removeEventListener('pointerdown', away); };
+  }, [menu]);
   return (
-    <header className="site-header">
+    <header className="site-header" ref={box}>
       <div className="wrap">
         <a className="logo" {...link('')}>
           <img src={artUrl('logo.svg')} alt="" width="36" height="36" />
           <span><Wordmark /><small>{BRAND.tagline}</small></span>
         </a>
-        <nav aria-label="Main">
-          {NAV.map(([id, path, label]) => <a key={id} className={page === id ? 'active' : ''} aria-current={page === id ? 'page' : undefined} {...link(path)}>{id === 'join' && name ? 'Me' : label}{id === 'join' && waiting > 0 && <b className="count">{waiting}<span className="sr-only"> waiting for review</span></b>}</a>)}
+        <button type="button" className="menu-button" aria-expanded={menu} aria-controls="main-menu" onClick={() => setMenu(!menu)}><Icon name={menu ? 'close' : 'menu'} size={20} /> Menu</button>
+        <nav id="main-menu" aria-label="Main" className={menu ? 'shown' : ''}>
+          {NAV.map(([id, path, label]) => <a key={id} className={page === id ? 'active' : ''} aria-current={page === id ? 'page' : undefined} {...link(path)} onClick={(e) => { setMenu(false); link(path).onClick(e); }}>{id === 'join' && name ? 'Me' : label}{(id === 'upload' || id === 'join') && !open && <small className="nav-soon"> soon</small>}{id === 'join' && waiting > 0 && <b className="count">{waiting}<span className="sr-only"> waiting for review</span></b>}</a>)}
         </nav>
-        <a className="btn dark small header-cta" {...link('upload')}>Upload a build <Icon name="arrow" size={16} /></a>
+        {open ? <a className="btn dark small header-cta" {...link('upload')}>Upload a build <Icon name="arrow" size={16} /></a> : <a className="btn dark small header-cta" {...link('map')}>Find a place <Icon name="arrow" size={16} /></a>}
       </div>
     </header>
   );
@@ -50,7 +65,7 @@ export default function App() {
   const route = useMemo(() => { const url = new URL(location, window.location.origin); return parse(url.pathname, url.search); }, [location]);
   const { me, waiting } = useMe();
   const { projects, loading, offline, reload, saveLocal } = useProjects();
-  const [profile, setProfile] = useState(loadProfile);
+  const [profile] = useState(loadProfile);
   const [claim, setClaim] = useState<PlaceResult | null>(null);
 
   useEffect(() => {
@@ -60,13 +75,15 @@ export default function App() {
   }, [route, projects]);
 
   // After following a link, screen readers and the keyboard continue at the new page.
+  // A filter on the same page is not a new page.
+  const path = route.page === 'place' ? location : location.split('?')[0];
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   useEffect(() => {
     countPage(route.page);
     if (first.current) first.current = false;
-    else { main.current?.focus({ preventScroll: true }); enterPage(main); }
-  }, [location]); // eslint-disable-line react-hooks/exhaustive-deps
+    else main.current?.focus({ preventScroll: true });
+  }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useReveal(location);
 
@@ -75,9 +92,9 @@ export default function App() {
       <a className="skip" href="#main">Skip to content</a>
       <Header page={route.page} name={me?.name ?? null} waiting={waiting} />
       <main id="main" ref={main} tabIndex={-1}>
-        <ErrorBoundary key={route.page === 'place' ? location : location.split('?')[0]}><Suspense fallback={<div className="wrap page"><p className="hint" role="status">One moment…</p></div>}>
+        <ErrorBoundary key={route.page === 'place' ? location : location.split('?')[0]}><Suspense fallback={<PageLoading page={route.page} />}>
         {route.page === 'home' && <Home projects={projects} />}
-        {route.page === 'projects' && <Projects projects={projects} loading={loading} offline={offline} />}
+        {route.page === 'projects' && <Projects projects={projects} loading={loading} offline={offline} kind={route.kind} />}
         {route.page === 'map' && <MapPage projects={projects} loading={loading} offline={offline} />}
         {route.page === 'place' && <PlacePage place={route.place} projects={projects} loading={loading} offline={offline} onClaim={(p) => { setClaim(p); go('upload'); }} />}
         {route.page === 'project' && <ProjectPage key={route.id} id={route.id} />}
@@ -90,9 +107,9 @@ export default function App() {
             return '';
           }} />
         )}
-        {route.page === 'join' && <JoinPage profile={profile} count={projects.filter((p) => p.mine).length} onSave={(p) => { setProfile(p); saveProfile(p); }}><><MyClaims /><MyPlaces /></></JoinPage>}
+        {route.page === 'join' && <JoinPage><><MyClaims /><MyPlaces /></></JoinPage>}
         {route.page === 'review' && <ReviewPage />}
-        {route.page === 'contact' && <ContactPage />}
+        {route.page === 'contact' && <ContactPage about={route.about} />}
         {(route.page === 'privacy' || route.page === 'terms' || route.page === 'copyright' || route.page === 'credits' || route.page === 'about' || route.page === 'rules') && <Legal page={route.page} />}
         {route.page === 'missing' && (
           <section className="wrap page empty-page"><meta name="robots" content="noindex" /><h1>This page is still an empty plot.</h1><p className="lede">The link may be old or mistyped.</p><a className="btn dark" {...link('')}>Back to the home page</a></section>

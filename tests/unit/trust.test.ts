@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { checkSpot } from '../../server/geocode';
+import { checkSpot, toArea } from '../../server/geocode';
+import { seedProjects } from '../../src/data/projects';
+import { fileFacts, isArea } from '../../src/lib/file';
 import { historyOf, isTrusted, TRUST } from '../../server/trust';
 import { fromCamera } from '../../src/lib/picture';
 import { testDb } from './db';
@@ -35,6 +37,21 @@ it('a place from the search has to stand where the map has it', async () => {
   expect(await go({}, answer([prague]))).toEqual({ country: 'Czechia', flags: [] });
   expect(await go({ lat: 32, lng: 34 }, answer([prague]))).toHaveProperty('error');
   expect(await go({ place: 'My cool house' }, answer([prague]))).toMatchObject({ flags: [expect.stringContaining('does not match the map, which says Prague')] });
+});
+it('homes and schools are pinned to their area only', async () => {
+  for (const type of ['school', 'kindergarten', 'house', 'apartments']) expect(await go({}, answer([{ ...prague, type }])), type).toMatchObject({ area: true });
+  expect(await go({}, answer([{ ...prague, type: 'castle' }]))).not.toHaveProperty('area');
+  expect(toArea({ lat: 50.08741, lng: -14.42128 })).toEqual({ lat: 50.09, lng: -14.42 });
+  expect(isArea(50.09, -14.42)).toBe(true);
+  expect(isArea(50.0874, 14.4212)).toBe(false);
+  for (const id of ['shenzhen-middle-school', 'sofia-applied-arts']) { const p = seedProjects.find((x) => x.id === id)!; expect(isArea(p.lat, p.lng), id).toBe(true); }
+});
+it('a download says what it is and what it takes', () => {
+  const facts = (name: string, game = 'Minecraft Java', version?: string) => fileFacts({ world: { name, bytes: 5_000_000 }, game, version })!;
+  expect(facts('a.zip', 'Minecraft Java', '1.15.2')).toMatchObject({ kind: 'World', version: 'Java 1.15.2', size: '4.8 MB', needs: 'Your own Minecraft Java, version 1.15.2 or newer' });
+  for (const n of ['a.schem', 'a.schematic', 'a.litematic']) expect(facts(n), n).toMatchObject({ kind: 'Schematic', needs: expect.stringContaining('WorldEdit or Litematica') });
+  expect(facts('a.mcworld', 'Minecraft Bedrock')).toMatchObject({ kind: 'World', needs: 'Your own Minecraft Bedrock' });
+  expect(fileFacts({})).toBeNull();
 });
 it('typed coordinates get their country from the map and a look by a person', async () => {
   expect(await go({ osm: null }, answer(prague))).toEqual({ country: 'Czechia', flags: [expect.stringContaining('typed by hand. The map says Prague, Czechia')] });

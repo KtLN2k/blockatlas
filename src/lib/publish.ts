@@ -1,6 +1,6 @@
 import { api } from './api';
 
-export type Draft = { title: string; place: string; country: string; lat: number; lng: number; osm?: string; tag: string; game: string; scale: string; story: string; ownBuild: boolean };
+export type Draft = { title: string; place: string; country: string; lat: number; lng: number; osm?: string; tag: string; game: string; scale: string; story: string; area: boolean; ownBuild: boolean };
 
 /** A place that is being changed: its id, and the names of the pictures that stay. */
 export type Edit = { id: string; keep: string[] };

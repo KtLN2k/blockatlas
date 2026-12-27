@@ -1,6 +1,7 @@
 import type { Project } from '../data/projects';
 import { isShared, useProjects } from '../lib/projects';
 import { link } from '../lib/router';
+import { CardDownload, FileLine } from './Download';
 import { Icon, ProjectImage } from './ui';
 
 export function LikeButton({ p }: { p: Project }) {
@@ -15,17 +16,15 @@ export function ProjectCard({ p }: { p: Project }) {
     <article className="card">
       <div className="card-art">
         <a {...to} aria-label={`Open ${p.title}`}><ProjectImage p={p} sizes="(max-width: 700px) 92vw, 360px" /></a>
-        <span className="tag">{p.tag}</span>
-        {p.credit ? <span className="tag end">Open licence</span> : p.mine && <span className="tag end mine">Yours</span>}
+        <a className="tag" {...link(`projects?kind=${encodeURIComponent(p.tag)}`)} aria-label={`Show every build of the kind ${p.tag}`}>{p.tag}</a>
+        {!p.credit && p.mine && <span className="tag end mine">Yours</span>}
       </div>
       <div className="card-body">
         <h3><a {...to}>{p.title}</a></h3>
+        <p className="where"><Icon name="pin" size={15} />{p.place}, {p.country}</p>
         <p>{p.story}</p>
-        <footer>
-          <span className="where"><Icon name="pin" size={15} />{p.place}, {p.country}</span>
-          {p.world?.url && <a className="has-world" href={p.world.url} download title={`Download for ${p.game}`} aria-label={`Download ${p.title} for ${p.game}`}><Icon name="download" size={18} /></a>}
-          <LikeButton p={p} />
-        </footer>
+        <FileLine p={p} />
+        <footer><CardDownload p={p} /><LikeButton p={p} /></footer>
       </div>
     </article>
   );

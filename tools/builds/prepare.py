@@ -9,7 +9,7 @@ from pathlib import Path
 
 import nbtlib
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageOps
 from scipy import ndimage
 
 SRC, OUT = Path(sys.argv[1]), Path(__file__).resolve().parents[2]
@@ -83,6 +83,28 @@ def hero():
     print('hero', m.size)
 
 
+def phone():
+    """The same picture for phones and tablets, on the colour of the page, with its sun and shadow.
+    It has no see-through parts, so no browser can show a dark box around it."""
+    page = (247, 246, 236)
+    big = Image.open(OUT / 'src/art/campus-1440.webp').convert('RGBA')
+    island = big.resize((1110, round(big.height * 1110 / big.width)), Image.LANCZOS)
+    m = Image.new('RGB', (1170, 1000), page)
+    left, top = 30, 96
+    y, x = np.mgrid[0:1000, 0:1170].astype(np.float32)
+    # A soft shadow that has faded out before the edge.
+    away = np.hypot((x - 600) / 520, (y - 640) / 330)
+    fade = np.clip(1 - away, 0, 1)[..., None] ** 1.6 * .85
+    m = Image.fromarray((np.asarray(m) * (1 - fade) + np.array((205, 212, 196)) * fade).round().astype(np.uint8))
+    sun = Image.new('L', (4 * 192, 4 * 192), 0)
+    ImageDraw.Draw(sun).ellipse((0, 0, 4 * 192 - 1, 4 * 192 - 1), fill=255)
+    sun = sun.resize((192, 192), Image.LANCZOS)
+    m.paste((254, 247, 189), (left + 675, top + 14), sun)
+    m.paste(island, (left, top), island)
+    m.save(OUT / 'src/art/campus-phone.webp', quality=84, method=6)
+    print('phone', m.size)
+
+
 def share():
     """The picture that a link shows when it is shared, 1200 by 630."""
     for name, id_ in (('beijing-1-1600', 'bupt-xitucheng'), ('shenzhen-1-1600', 'shenzhen-middle-school'), ('sofia-1', 'sofia-applied-arts'), ('nanjing-1', 'southeast-university')):
@@ -151,4 +173,5 @@ def worlds():
 pictures()
 share()
 hero()
+phone()
 worlds()

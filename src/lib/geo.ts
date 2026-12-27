@@ -22,6 +22,12 @@ export const knownPlaces: PlaceResult[] = [
   { name: 'Netanya', displayName: 'Netanya, Israel', lat: 32.321, lng: 34.853, type: 'city', country: 'Israel' },
   { name: 'Sydney Opera House', displayName: 'Sydney Opera House, Sydney, Australia', lat: -33.8568, lng: 151.2153, type: 'landmark', country: 'Australia' },
   { name: 'Mount Fuji', displayName: 'Mount Fuji, Japan', lat: 35.3606, lng: 138.7274, type: 'mountain', country: 'Japan' },
+  { name: 'Golden Gate Bridge', displayName: 'Golden Gate Bridge, San Francisco, United States', lat: 37.8199, lng: -122.4783, type: 'bridge', country: 'United States' },
+  { name: 'Christ the Redeemer', displayName: 'Christ the Redeemer, Rio de Janeiro, Brazil', lat: -22.9519, lng: -43.2105, type: 'landmark', country: 'Brazil' },
+  { name: 'Machu Picchu', displayName: 'Machu Picchu, Peru', lat: -13.1631, lng: -72.545, type: 'landmark', country: 'Peru' },
+  { name: 'Great Pyramid of Giza', displayName: 'Great Pyramid of Giza, Egypt', lat: 29.9792, lng: 31.1342, type: 'landmark', country: 'Egypt' },
+  { name: 'Table Mountain', displayName: 'Table Mountain, Cape Town, South Africa', lat: -33.9628, lng: 18.4098, type: 'mountain', country: 'South Africa' },
+  { name: 'Taj Mahal', displayName: 'Taj Mahal, Agra, India', lat: 27.1751, lng: 78.0421, type: 'landmark', country: 'India' },
 ];
 
 export const suggestPlaces = (query: string): PlaceResult[] => {

@@ -9,20 +9,20 @@ import { seedProjects } from '../src/data/projects';
 export type Meta = { title: string; description: string; image?: string; status?: number; hidden?: boolean; data?: object; download?: { url: string; name: string } };
 type PageEnv = Env & { ASSETS: Fetcher };
 
-const FIXED: Record<string, Meta> = {
-  projects: { title: 'Projects', description: 'Minecraft builds of real places by any builder, with screenshots from the game and a world or schematic to download.' },
-  map: { title: 'World map', description: 'Every Minecraft build at its real coordinates. Search a place to see who built it, or claim it while it is open.' },
-  upload: { title: 'Upload', description: 'Share a real place you rebuilt in Minecraft: screenshots, the world or schematic, and where it stands.' },
-  join: { title: 'Join', description: 'Put your builder name on a real place.' },
+const fixed = (open: boolean): Record<string, Meta> => ({
+  projects: { title: 'Projects', description: 'The first Minecraft builds of real places in our early beta, with pictures from the game and a world or schematic to download.' },
+  map: { title: 'World map', description: 'Search any real place on Earth. See who built it in Minecraft, or that it is still open.' },
+  upload: { title: 'Upload', description: open ? 'Share a real place you rebuilt in Minecraft: screenshots, the world or schematic, and where it stands.' : 'Uploads open soon. See what a build of a real place needs, and prepare a draft in your browser.' },
+  join: { title: 'Join', description: open ? 'Put your builder name on a real place.' : 'Builder accounts open soon. Looking around, searching and downloading need no account.' },
   privacy: { title: 'Privacy', description: `What ${BRAND.name} keeps, what it does not, and your choices.` },
   terms: { title: 'Terms', description: `The rules for using ${BRAND.name}.` },
-  about: { title: 'About', description: 'The open platform for Minecraft builds of real places: find them on a map, download them, or claim a place nobody has built yet.' },
+  about: { title: 'About', description: 'An open platform for Minecraft builds of real places, in early beta: find them on a map and download them.' },
   credits: { title: 'Credits', description: `The builders and licences behind the Minecraft builds that opened ${BRAND.name}.` },
   copyright: { title: 'Copyright', description: 'How to report work that was used without permission.' },
   review: { title: 'Review', description: '', hidden: true },
   rules: { title: 'Upload rules', description: 'What you can upload, how it is checked, and when builders may publish at once.' },
   contact: { title: 'Contact', description: `Write to the people behind ${BRAND.name}.` },
-};
+});
 const missing: Meta = { title: 'Page not found', description: 'The link may be old or mistyped.', status: 404, hidden: true };
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const cut = (s: string, n = 155) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
@@ -42,10 +42,11 @@ export async function metaFor(env: Env, url: URL): Promise<Meta> {
   const [head, tail] = url.pathname.replace(/^\/|\/$/g, '').split('/');
   let id = '';
   try { id = decodeURIComponent(tail ?? ''); } catch { return missing; }
-  if (!tail && FIXED[head]) return FIXED[head];
+  const page = tail ? undefined : fixed(!!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET))[head];
+  if (page) return page;
   if (head === 'place') {
     const name = url.searchParams.get('name')?.trim().slice(0, 80);
-    return name ? { title: name, description: `Has anyone built ${name} yet? See it on the map, or be the first.`, hidden: true } : missing;
+    return name ? { title: name, description: `Has anyone built ${name} in Minecraft yet? See it on the map.`, hidden: true } : missing;
   }
   if (head === 'project' && id) {
     const seed = seedProjects.find((p) => p.id === id);

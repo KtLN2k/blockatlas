@@ -94,12 +94,16 @@ export const geocode = (db: D1Database | undefined, query: string, fetcher: type
   ask(db, query.toLowerCase(), 'search', { limit: '6', q: query }, fetcher, sleep);
 
 type Spot = { place: string; country: string; lat: number; lng: number; osm: string | null };
+/** Kinds of places on the map that are pinned to their area only: homes, and schools that children go to. */
+const AREA_ONLY = /^(school|kindergarten|childcare|house|detached|semidetached_house|terrace|residential|apartments|bungalow|farm|dormitory|orphanage)$/;
+/** Two decimals are about a kilometre. The exact spot is never stored. */
+export const toArea = (s: { lat: number; lng: number }) => ({ lat: Math.round(s.lat * 100) / 100, lng: Math.round(s.lng * 100) / 100 });
 /**
  * Does the pin stand where the place is? A place picked from the search is
  * looked up again by its OpenStreetMap number and must be there. For typed
  * coordinates the country is read from the map, and a person checks the name.
  */
-export async function checkSpot(env: { DB?: D1Database; NOMINATIM?: string }, s: Spot, fetcher: typeof fetch = fetch, sleep: Sleep = pause): Promise<{ country: string; flags: string[] } | { error: string }> {
+export async function checkSpot(env: { DB?: D1Database; NOMINATIM?: string }, s: Spot, fetcher: typeof fetch = fetch, sleep: Sleep = pause): Promise<{ country: string; flags: string[]; area?: boolean } | { error: string }> {
   const known = knownPlaces.find((k) => plain(k.name) === plain(s.place) && haversineKm(k.lat, k.lng, s.lat, s.lng) < 1);
   if (known) return { country: known.country!, flags: [] };
   const unsure = { country: s.country, flags: ['The place could not be checked on the map. Compare the pin with the name.'] };
@@ -111,7 +115,7 @@ export async function checkSpot(env: { DB?: D1Database; NOMINATIM?: string }, s:
     const inside = !!real.bbox && s.lat >= real.bbox[0] && s.lat <= real.bbox[1] && s.lng >= real.bbox[2] && s.lng <= real.bbox[3];
     if (!inside && haversineKm(real.lat, real.lng, s.lat, s.lng) > 5) return { error: `The pin does not stand at ${real.name}. Search for the place again and pick it from the list.` };
     const names = [real.name, ...real.displayName.split(',')].map(plain);
-    return { country: real.country ?? s.country, flags: names.includes(plain(s.place)) ? [] : [`The name does not match the map, which says ${real.name}.`] };
+    return { country: real.country ?? s.country, ...(AREA_ONLY.test(real.type ?? '') ? { area: true } : {}), flags: names.includes(plain(s.place)) ? [] : [`The name does not match the map, which says ${real.name}.`] };
   }
   const at = await ask(env.DB, `reverse ${s.lat.toFixed(3)},${s.lng.toFixed(3)}`, 'reverse', { lat: String(s.lat), lon: String(s.lng), zoom: '14' }, fetcher, sleep, env.NOMINATIM);
   const real = 'places' in at ? at.places[0] : undefined;

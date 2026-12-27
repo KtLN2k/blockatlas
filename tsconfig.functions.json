@@ -5,5 +5,5 @@
     "types": ["@cloudflare/workers-types"], "strict": true, "noEmit": true, "skipLibCheck": true,
     "noUnusedLocals": true, "noUnusedParameters": true, "isolatedModules": true
   },
-  "include": ["functions", "server", "src/data/projects.ts", "src/data/topics.ts", "src/lib/brand.ts", "src/lib/geo.ts", "src/lib/picture.ts", "src/lib/worldfile.ts"]
+  "include": ["functions", "server", "src/data/projects.ts", "src/data/topics.ts", "src/lib/brand.ts", "src/lib/geo.ts", "src/lib/file.ts", "src/lib/picture.ts", "src/lib/worldfile.ts"]
 }

@@ -8,6 +8,7 @@ Everything here can be repeated by anyone with the repository.
 | Does the live site work? | *Actions → Live site*: Chrome and Safari's engine, light and dark |
 | How does it look? | The same run keeps the pictures as the artifact `live-pictures` |
 | Does it match the approved design? | `tests/e2e/mockup.spec.ts` measures it, `tests/visual/` holds the approved pictures |
+| Were the points of the first-visit audit fixed? | `tests/e2e/first-visit.spec.ts` has a test for each, with the same numbers |
 | Is each protection real? | The table in `SECURITY.md` names the test for each |
 | Whose builds are these? | `/credits`, `src/data/projects.ts`, `public/licences/`; a unit test compares each download with its fingerprint |
 | Is it up right now? | `/api/health` |

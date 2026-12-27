@@ -15,9 +15,9 @@ export default defineConfig({
   snapshotPathTemplate: 'tests/visual/{arg}{ext}',
   projects: [
     { name: 'desktop' },
-    { name: 'phone', testMatch: /journey|design|quality|colours|motion/, use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 } },
+    { name: 'phone', testMatch: /journey|design|quality|colours|motion|first-visit/, use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 } },
     // Safari's engine, as on an iPhone. Runs in CI, where it can be installed.
-    ...(process.env.WEBKIT ? [{ name: 'iphone', testMatch: /design|safety|colours|motion/, use: { ...devices['iPhone 14'], launchOptions: {} } }] : []),
+    ...(process.env.WEBKIT ? [{ name: 'iphone', testMatch: /design|safety|colours|motion|first-visit/, use: { ...devices['iPhone 14'], launchOptions: {} } }] : []),
   ],
   webServer: [{
     // Stands in for OpenStreetMap, so place checks give the same answer everywhere.
