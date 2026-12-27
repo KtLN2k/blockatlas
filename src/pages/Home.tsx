@@ -11,6 +11,7 @@ const STEPS = [
   ['download', 'Download and walk in', 'Every build here comes with its world or schematic, so you can open it in your own Minecraft.'],
 ] as const;
 
+const TAGLINE = BRAND.tagline.split(' ');
 const [BEIJING, CAMPUS] = seedProjects;
 /** Where a point stands on src/art/world.svg, in percent. Same bounds as tools/maps/draw.mjs. */
 const north = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
@@ -29,7 +30,7 @@ export default function Home({ projects }: { projects: Project[] }) {
           <div className="hero-text">
             <Eyebrow>Rebuilt block by block</Eyebrow>
             <h1 className="big-wordmark" aria-label={BRAND.name}>{BRAND.dark}<span>{BRAND.green}</span></h1>
-            <p className="sub">The world, built <em>together.</em></p>
+            <p className="sub">{TAGLINE.slice(0, -1).join(' ')} <em>{TAGLINE.at(-1)}.</em></p>
             <p className="lede">The open map of real places built in Minecraft, by anyone and anywhere. See who built a place, download its world and walk in, or claim a spot that nobody has built yet.</p>
             <div className="actions">
               <a className="btn dark" {...link('projects')}>Explore projects <Icon name="arrow" /></a>
