@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { brightness, contrast, paintedBehind } from '../e2e/pixels';
 
 // Reads the live site after a deployment. Changes nothing there.
 test('every page opens without an error, with a real map', async ({ page }) => {
@@ -57,3 +58,22 @@ test('every build is a real one: pictures load and the download is there', async
   }
   await expect(page.getByText('NOT AN OFFICIAL MINECRAFT SERVICE.')).toBeAttached();
 });
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the hero is light and readable with the ${colorScheme} setting`, async ({ browser, page }, info) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    await page.locator('.island').evaluate((i: HTMLImageElement) => i.decode());
+    await page.screenshot({ path: `live-pictures/${info.project.name}-${colorScheme}.jpg`, type: 'jpeg', quality: 70, scale: 'css' });
+    for (const [selector, needed] of [['.hero .eyebrow', 4.5], ['.big-wordmark', 3], ['.hero .lede', 4.5]] as const) {
+      const text = page.locator(selector).first();
+      const behind = await paintedBehind(browser, text);
+      expect(brightness(behind), `${selector} stands on ${behind}`).toBeGreaterThan(0.85);
+      const color = (await text.evaluate((e) => getComputedStyle(e).color)).match(/\d+/g)!.slice(0, 3).map(Number) as [number, number, number];
+      expect(contrast(color, behind), selector).toBeGreaterThanOrEqual(needed);
+    }
+    await page.locator('.hero-art').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `live-pictures/${info.project.name}-${colorScheme}-below.jpg`, type: 'jpeg', quality: 70, scale: 'css' });
+  });
+}

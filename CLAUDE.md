@@ -23,6 +23,9 @@ those would break links or need a move. Do not buy a domain.
 - Match the approved mockup: warm off-white `#f7f6ec`, deep green `#173d2a`,
   leaf green `#57a639`, white rounded cards, faint grid, light and delicate.
 - Wordmark: first half dark, second half green, both bold (`src/lib/brand.ts`).
+- The design is light in every setting (`color-scheme: only light`). Decoration behind
+  text uses light colours only: no dark masks and no low-opacity dark layers, because some
+  browsers draw those as solid blocks. `tests/e2e/colours.spec.ts` checks the painted pixels.
 - Hero: a real Minecraft build floats on the page with a slow hover and a soft
   shadow. Never a box or card behind it.
 - Five main pages: Home, Projects, Map, Upload, Join.
