@@ -5,15 +5,15 @@ import { expect, test } from '@playwright/test';
 const MOCKUP: Record<string, [string, [number, number, number, number]]> = {
   'menu': ['.site-header nav', [537, 15, 928, 61]],
   'header button': ['.header-cta', [1116, 18, 1272, 58]],
-  'first button': ['.hero .btn.dark', [168, 508, 372, 560]],
-  'second button': ['.hero .btn.light', [384, 507, 605, 561]],
+  'first button': ['.hero .actions .btn.dark', [168, 508, 372, 560]],
+  'second button': ['.hero .actions .btn.light', [384, 507, 605, 561]],
   'map label': ['.pill.top', [1059, 120, 1260, 156]],
   'place label': ['.pill.bottom', [748, 648, 1029, 684]],
   'sun': ['.sun', [1065, 176, 1169, 280]],
 };
 const COLOURS: [string, string, string][] = [
   ['body', 'background-color', 'rgb(247, 246, 236)'], ['.big-wordmark', 'color', 'rgb(23, 61, 42)'], ['.big-wordmark span', 'color', 'rgb(87, 166, 57)'],
-  ['.hero .btn.dark', 'background-color', 'rgb(18, 53, 36)'], ['.pill.top', 'background-color', 'rgb(40, 72, 55)'], ['.hero .eyebrow', 'color', 'rgb(46, 125, 70)'],
+  ['.hero .actions .btn.dark', 'background-color', 'rgb(18, 53, 36)'], ['.pill.top', 'background-color', 'rgb(40, 72, 55)'], ['.hero .eyebrow', 'color', 'rgb(46, 125, 70)'],
 ];
 
 test('the hero stands where the approved mockup has it', async ({ page }) => {

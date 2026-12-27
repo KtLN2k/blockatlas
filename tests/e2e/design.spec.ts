@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => { await page.route('https://tile.openstreetm
 
 test('the home page has everything the mockup has', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Home', 'Projects', 'Map', 'Upload', 'Join']);
+  await expect(page.getByRole('navigation', { name: 'Main', includeHidden: true }).getByRole('link', { includeHidden: true })).toHaveText(['Home', 'Projects', 'Map', 'Upload', 'Join']);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(BRAND.name);
   await expect(page.getByText('Pinned on the world map')).toBeVisible();
   await expect(page.getByRole('link', { name: /Shenzhen, China/ })).toBeVisible();
@@ -42,10 +42,7 @@ test('while accounts are closed, a place can be saved in this browser and found 
   const world = info.outputPath('park.zip');
   writeFileSync(world, zip(['Park/level.dat', 'Park/region/r.0.0.mca']));
   await page.route('**/api/me', (r) => r.fulfill({ json: { user: null, signIn: false } }));
-  await page.goto('/join');
-  await page.getByLabel('Builder name').fill('Test Builder');
-  await page.getByRole('button', { name: 'Create my profile' }).click();
-  await page.getByRole('link', { name: 'Upload your first place' }).click();
+  await page.goto('/upload');
   await page.getByLabel('Which real place is it?').fill('Central Park');
   await page.getByRole('button', { name: /^Central Park/ }).click();
   const save = page.getByRole('button', { name: 'Save my draft' });
@@ -59,7 +56,7 @@ test('while accounts are closed, a place can be saved in this browser and found 
   await expect(page.getByText('park.zip')).toBeVisible();
   await save.click();
   await expect(page.getByRole('alert')).toContainText('your own build');
-  await page.getByRole('checkbox').check();
+  await page.getByRole('checkbox', { name: /my own Minecraft build/ }).check();
   await save.click();
   await expect(page.getByRole('heading', { level: 1, name: 'Central Park' })).toBeVisible();
   await expect(page.getByText('park.zip')).toBeVisible();
@@ -98,14 +95,14 @@ test('the site says what it is, and leads to places nobody has built', async ({ 
   await page.goto('/map');
   await expect(page.getByRole('heading', { name: 'Still open' })).toBeVisible();
   await page.getByRole('link', { name: 'Eiffel Tower' }).click();
-  await expect(page.getByRole('heading', { name: 'Nobody has built Eiffel Tower yet.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nobody has built Eiffel Tower here yet.' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Sign in to claim it' })).toBeVisible();
   await page.goto('/projects');
-  await page.getByLabel('Filter projects').fill('atlantis');
-  await expect(page.getByRole('link', { name: 'Find an open place' })).toBeVisible();
+  await page.getByLabel('Search the builds, or any real place').fill('atlantis');
+  await expect(page.getByRole('heading', { name: /None of our .* matches/ })).toBeVisible();
 });
 
 test('while sign-in is closed, the rules say so instead of promising it', async ({ page }) => {
   await page.route('**/api/me', (r) => r.fulfill({ json: { user: null, signIn: false, uploads: true, maxWorldMb: 20 } }));
-  for (const path of ['/rules', '/about']) { await page.goto(path); await expect(page.getByText('Sign-in opens soon.'), path).toBeVisible(); }
+  for (const path of ['/rules', '/about']) { await page.goto(path); await expect(page.getByText('are not open yet'), path).toBeVisible(); }
 });

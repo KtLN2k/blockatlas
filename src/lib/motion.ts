@@ -1,20 +1,37 @@
-import { useEffect, useSyncExternalStore, type PointerEvent, type RefObject } from 'react';
+import { useEffect, useSyncExternalStore, type PointerEvent } from 'react';
 
 const query = window.matchMedia('(prefers-reduced-motion: reduce)');
 /** True when the visitor asked their device for less motion. Nothing moves by itself then. */
 export const useCalm = () => useSyncExternalStore((l) => { query.addEventListener('change', l); return () => query.removeEventListener('change', l); }, () => query.matches);
 
-const PARTS = '.featured .head-row, .carousel, .purpose-card, .kinds li, .how-top > *, .steps li, .cards > .card, .prose section, .rows li, .open-plot, .still-open, .landscape .cta';
+// The pause button stops everything that moves by itself: the cards, the floating build and the globe.
+const KEY = 'atlas.still';
+let still = (() => { try { return sessionStorage.getItem(KEY) === '1'; } catch { return false; } })();
+const listeners = new Set<() => void>();
+const show = () => document.documentElement.classList.toggle('still', still);
+show();
+export function setStill(next: boolean) {
+  still = next;
+  try { sessionStorage.setItem(KEY, next ? '1' : '0'); } catch { /* storage is off */ }
+  show();
+  listeners.forEach((l) => l());
+}
+export const useStill = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => still);
+
+// Only solid cards move. Text never fades: it is there in full from the first moment.
+const PARTS = '.purpose-card, .steps li, .cards > .card:not(.ghost), .map-card';
+const seenPages = new Set<string>();
 
 /**
- * Lets parts of the page rise into view as the visitor scrolls to them.
- * Everything is plainly visible until the first real scroll, and only parts
- * still below the screen are held back. So the page is complete without
- * scrolling: for search engines, printing, screenshots and slow devices.
+ * Lets cards rise into place the first time a page is scrolled in this visit.
+ * They are plainly visible until then and never lose more than a little of
+ * their strength, so the page is complete for search engines, printing,
+ * screenshots and slow devices.
  */
 export function useReveal(location: string) {
   useEffect(() => {
-    if (query.matches || !('IntersectionObserver' in window)) return;
+    const page = location.split('?')[0];
+    if (query.matches || seenPages.has(page) || !('IntersectionObserver' in window)) return;
     let armed = false;
     const clear = (el: HTMLElement) => { delete el.dataset.reveal; el.style.removeProperty('--turn'); };
     const seen = new IntersectionObserver((entries) => {
@@ -22,15 +39,16 @@ export function useReveal(location: string) {
       entries.filter((e) => e.isIntersecting).forEach(({ target }, turn) => {
         const el = target as HTMLElement;
         seen.unobserve(el);
-        el.style.setProperty('--turn', String(Math.min(turn, 5)));
+        el.style.setProperty('--turn', String(Math.min(turn, 3)));
         el.dataset.reveal = 'rise';
         el.addEventListener('animationend', (e) => { if (e.target === el) clear(el); });
       });
       // Everything above the screen counts as seen, so a fast scroll leaves nothing hidden behind.
-    }, { rootMargin: '1000000px 0px -40px 0px' });
+    }, { rootMargin: '1000000px 0px -20px 0px' });
     const arm = () => {
       if (armed || window.scrollY < 5) return;
       armed = true;
+      seenPages.add(page);
       document.querySelectorAll<HTMLElement>(PARTS).forEach((el) => {
         if (el.getBoundingClientRect().top > window.innerHeight) { el.dataset.reveal = 'wait'; seen.observe(el); }
       });
@@ -42,14 +60,9 @@ export function useReveal(location: string) {
   }, [location]);
 }
 
-/** A soft entrance when moving from one page to the next. The first page simply appears. */
-export function enterPage(main: RefObject<HTMLElement | null>) {
-  if (!query.matches) main.current?.animate?.([{ opacity: 0, translate: '0 12px' }, { opacity: 1, translate: '0 0' }], { duration: 420, easing: 'cubic-bezier(.2,.7,.2,1)' });
-}
-
 /** The hero follows a mouse by a few pixels, near parts more than far ones. */
 export function lean(e: PointerEvent<HTMLElement>) {
-  if (e.pointerType !== 'mouse' || query.matches) return;
+  if (e.pointerType !== 'mouse' || query.matches || still) return;
   const box = e.currentTarget.getBoundingClientRect();
   e.currentTarget.style.setProperty('--px', ((e.clientX - box.left) / box.width - 0.5).toFixed(3));
   e.currentTarget.style.setProperty('--py', ((e.clientY - box.top) / box.height - 0.5).toFixed(3));

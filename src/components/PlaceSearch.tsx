@@ -25,6 +25,7 @@ export function usePlaceSearch() {
   };
   return { q, type, reset, submit, busy, error, found, results: found ?? suggestPlaces(q) };
 }
+export type Search = ReturnType<typeof usePlaceSearch>;
 
 export function PlaceList({ results, onPick, credit, inline }: { results: PlaceResult[]; onPick: (p: PlaceResult) => void; credit: boolean; inline?: boolean }) {
   return (
@@ -42,18 +43,28 @@ export function PlaceList({ results, onPick, credit, inline }: { results: PlaceR
   );
 }
 
-export function PlaceSearch({ placeholder = 'Search a real place, like Central Park' }: { placeholder?: string }) {
+/** What the search is doing, in words: working, failed with another try, or nothing found. */
+export function SearchStatus({ s }: { s: Search }) {
+  if (s.busy) return <div className="search-wait" role="status"><p>Looking for “{s.q.trim()}” on the world map…</p><i aria-hidden="true" /><i aria-hidden="true" /></div>;
+  if (s.error) return <div className="notice" role="alert"><p>{s.error}</p><button type="button" className="btn light small" onClick={() => void s.submit()}>Try again</button></div>;
+  return <p className="search-status" role="status">{s.found?.length === 0 ? `No place on the map is called “${s.q.trim()}”. Try the town with it, such as “Central Park, New York”.` : ''}</p>;
+}
+
+/** Finds any real place in the world, built or not. */
+export function PlaceSearch({ compact, placeholder = 'Search a real place, like Central Park' }: { compact?: boolean; placeholder?: string }) {
   const s = usePlaceSearch();
+  const field = useRef<HTMLInputElement>(null);
+  const [school, setSchool] = useState(false);
   return (
-    <div className="place-search">
+    <div className={`place-search${compact ? ' compact' : ''}`}>
       <form className="search-box" role="search" onSubmit={(e) => { e.preventDefault(); void s.submit(); }}>
         <Icon name="search" size={20} />
-        <input value={s.q} onChange={(e) => s.type(e.target.value)} placeholder={placeholder} aria-label="Search a real place" enterKeyHint="search" autoComplete="off" />
+        <input ref={field} value={s.q} onChange={(e) => s.type(e.target.value)} placeholder={school ? 'Name of your school and town' : placeholder} aria-label="Search a real place" enterKeyHint="search" autoComplete="off" />
         <button className="btn dark" disabled={s.busy}>{s.busy ? 'Searching…' : 'Search'}</button>
       </form>
-      {s.results.length > 0 && <PlaceList results={s.results} credit={!!s.found} onPick={(r) => { s.reset(); go(placePath(r)); }} />}
-      <div className="try"><span>Try</span>{['Central Park', 'Eiffel Tower', 'Netanya'].map((name) => <button key={name} type="button" className="chip" onClick={() => go(placePath(suggestPlaces(name)[0]))}>{name}</button>)}</div>
-      <p className="search-status" role="status">{s.error || (s.found?.length === 0 ? `No place found for “${s.q}”. Try a city, landmark or street name.` : '')}</p>
+      {!s.busy && s.results.length > 0 && <PlaceList results={s.results} credit={!!s.found} onPick={(r) => { s.reset(); go(placePath(r)); }} />}
+      <div className="try"><span>Try</span>{['Central Park', 'Eiffel Tower'].map((name) => <button key={name} type="button" className="chip" onClick={() => go(placePath(suggestPlaces(name)[0]))}>{name}</button>)}<button type="button" className="chip" onClick={() => { setSchool(true); s.type(''); field.current?.focus(); }}>Your school</button></div>
+      <SearchStatus s={s} />
     </div>
   );
 }

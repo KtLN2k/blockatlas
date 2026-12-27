@@ -2,7 +2,9 @@ import { useSyncExternalStore, type MouseEvent } from 'react';
 import { placeFromQuery, type PlaceResult } from './geo';
 
 export type Route =
-  | { page: 'home' | 'projects' | 'map' | 'join' | 'privacy' | 'terms' | 'copyright' | 'credits' | 'about' | 'rules' | 'contact' | 'review' | 'missing' }
+  | { page: 'home' | 'map' | 'join' | 'privacy' | 'terms' | 'copyright' | 'credits' | 'about' | 'rules' | 'review' | 'missing' }
+  | { page: 'projects'; kind: string | null }
+  | { page: 'contact'; about: string | null }
   | { page: 'upload'; edit: string | null }
   | { page: 'project'; id: string }
   | { page: 'builder'; name: string }
@@ -18,7 +20,9 @@ export function parse(pathname: string, search = ''): Route {
   const id = decode(tail);
   if (!tail) {
     if (head === '') return { page: 'home' };
-    if (head === 'projects' || head === 'map' || head === 'join' || head === 'privacy' || head === 'terms' || head === 'copyright' || head === 'credits' || head === 'about' || head === 'rules' || head === 'contact' || head === 'review') return { page: head };
+    if (head === 'map' || head === 'join' || head === 'privacy' || head === 'terms' || head === 'copyright' || head === 'credits' || head === 'about' || head === 'rules' || head === 'review') return { page: head };
+    if (head === 'projects') return { page: 'projects', kind: new URLSearchParams(search).get('kind') };
+    if (head === 'contact') return { page: 'contact', about: new URLSearchParams(search).get('about') };
     if (head === 'upload') return { page: 'upload', edit: new URLSearchParams(search).get('edit') };
     if (head === 'place') {
       const place = placeFromQuery(search.replace(/^\?/, ''));
@@ -43,19 +47,20 @@ const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
 window.addEventListener('popstate', notify);
 
-export function go(path: string) {
-  window.history.pushState(null, '', href(path));
+/** Opens another page. `stay` keeps the scroll position, for filters on the same page. */
+export function go(path: string, stay = false) {
+  window.history[stay ? 'replaceState' : 'pushState'](null, '', href(path));
   notify();
-  window.scrollTo({ top: 0, behavior: 'instant' });
+  if (!stay) window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 /** Props for a real link that also works without a page load. */
-export const link = (path: string) => ({
+export const link = (path: string, stay = false) => ({
   href: href(path),
   onClick: (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
-    go(path);
+    go(path, stay);
   },
 });
 

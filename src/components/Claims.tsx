@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, messageOf } from '../lib/api';
+import { osmLink } from '../lib/file';
 import { isSamePlace, placePath, type PlaceResult } from '../lib/geo';
 import { useMe } from '../lib/me';
 import { link } from '../lib/router';
@@ -31,13 +32,13 @@ export function PlaceClaims({ place, built, onUpload }: { place: PlaceResult; bu
       {others.length > 0 && <p><b>Being built</b> by {others.map((c, i) => <span key={c.id}>{i > 0 && ', '}<a {...link(`builder/${encodeURIComponent(c.builder)}`)}>{c.builder}</a> (until {until(c)})</span>)}. You can build it too.</p>}
       {mine && <p role="status"><b>You are building this.</b> Your claim is shown here until {until(mine)}. <button type="button" className="text-link" onClick={() => void drop()}>Let it go</button></p>}
       <div className="actions">
-        {!open ? <button type="button" className="btn dark" onClick={onUpload}>Claim this place <Icon name="arrow" /></button>
+        {!open ? <button type="button" className="btn dark" onClick={onUpload}>Prepare a draft for this place <Icon name="arrow" /></button>
           : me === null ? <SignInButton label="Sign in to claim it" back={`/${placePath({ ...place, displayName: place.displayName.slice(0, 80), bbox: undefined })}`} />
           : <>{!mine && <button type="button" className="btn dark" disabled={busy || !me} onClick={() => void claim()}>{busy ? 'Claiming…' : 'Claim this place'} <Icon name="pin" /></button>}{upload}</>}
-        <a className="btn light" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lng}#map=16/${place.lat}/${place.lng}`}>Study the real place <Icon name="out" size={16} /></a>
+        <a className="btn light" target="_blank" rel="noreferrer" href={osmLink(place)}>Study the real place <Icon name="out" size={16} /></a>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
-      <p className="hint">{open ? 'A claim shows others that you are at work, for 60 days. It does not lock the place, and a place can have more than one build.' : 'Claiming starts your upload with this place filled in. It does not reserve the spot, and a place can have more than one build.'}</p>
+      <p className="hint">{open ? 'A claim shows others that you are at work, for 60 days. It does not lock the place, and a place can have more than one build.' : 'Claiming a place opens soon. Until then a draft stays in this browser, and nobody else sees it.'}</p>
     </div>
   );
 }

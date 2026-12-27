@@ -1,11 +1,11 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Avatar, Eyebrow, Icon, Shot } from '../components/ui';
 import { seedProjects } from '../data/projects';
+import { Ghost, NoAnswer } from '../components/Loading';
 import { SignInButton } from '../components/SignIn';
 import { api, messageOf, type Me } from '../lib/api';
 import { useMe } from '../lib/me';
 import { go, link } from '../lib/router';
-import type { Profile } from '../lib/store';
 
 const PROBLEMS: Record<string, string> = {
   expired: 'That sign-in took too long. Please try again.',
@@ -67,21 +67,30 @@ function Account({ me }: { me: Me }) {
   );
 }
 
-export default function JoinPage({ profile, count, onSave, children }: { profile: Profile | null; count: number; onSave: (p: Profile) => void; children?: ReactNode }) {
-  const { me, open, setMe } = useMe();
+export default function JoinPage({ children }: { children?: ReactNode }) {
+  const { me, open, failed, setMe, refresh } = useMe();
   const [problem] = useState(() => PROBLEMS[new URLSearchParams(window.location.search).get('signin') ?? ''] ?? '');
   useEffect(() => { if (problem) window.history.replaceState(null, '', '/join'); }, [problem]);
-  const name = open ? me?.name : profile?.name;
-  const local = profile ?? { name: '', bio: '', location: '', color: '#57a639' };
+  const name = me?.name;
   return (
     <section className="wrap page split">
       <div>
         <Eyebrow>Join</Eyebrow>
         <h1>{name ? <>Hello, <em>{name}.</em></> : me ? <>Choose your <em>builder name.</em></> : <>Put your name on a <em>place.</em></>}</h1>
-        <p className="lede">{me ? 'This is what other people see next to your places.' : 'Browsing is free and needs no account. A builder profile gives your places a name and a page.'}</p>
+        <p className="lede">{me ? 'This is what other people see next to your places.' : open ? 'Browsing is free and needs no account. A builder profile gives your places a name and a page.' : 'Builder accounts open soon. Looking around, searching and downloading are free today, and never need an account.'}</p>
         {problem && <p className="error top" role="alert">{problem}</p>}
-        {me === undefined && <div className="panel"><p className="hint">One moment…</p></div>}
-        {open && me === null && (
+        {me === undefined && <><p className="hint gap" role="status">Checking whether accounts are open…</p><Ghost /></>}
+        {failed && <NoAnswer what="We can’t tell right now whether accounts are open." retry={() => void refresh()} />}
+        {!open && me === null && !failed && (
+          <div className="panel">
+            <h2>Not open yet</h2>
+            <p>This is an early beta. There is no waiting list and nothing to fill in. When accounts open, this is how joining works:</p>
+            <ul className="ticks"><li><Icon name="check" />One tap with Google. No form, no password</li><li><Icon name="pin" />Upload your Minecraft builds of real places</li><li><Icon name="heart" />Like, comment and claim places</li><li><Icon name="out" />Leave any time, and take everything down with you</li></ul>
+            <div className="actions"><a className="btn dark" {...link('projects')}>See the first builds <Icon name="arrow" /></a><a className="btn light" {...link('upload')}>Prepare a draft</a></div>
+            <p className="hint">A draft stays in this browser until uploads open. You must be at least 13 to take part.</p>
+          </div>
+        )}
+        {open && me === null && !failed && (
           <div className="panel">
             <h2>Sign in or join</h2>
             <p>No form and no password. We never see your Google password, and we do not store your email address. Looking around needs no account at all.</p>
@@ -93,8 +102,6 @@ export default function JoinPage({ profile, count, onSave, children }: { profile
           onSave={async (f) => { const r = await api<{ user: Me }>('me', { method: 'PUT', json: f }); setMe(r.user); return 'Saved.'; }} />}
         {me?.name && children}
         {me?.name && <Account me={me} />}
-        {me === null && !open && <ProfileForm start={local} isNew={!profile} note="For now your profile stays in this browser. Shared accounts open with Google sign-in."
-          onSave={async ({ terms: _, ...f }) => { const p = { ...f, name: f.name.trim(), since: profile?.since ?? String(new Date().getFullYear()) }; onSave(p); return <>Saved in this browser. {count ? <a {...link(`builder/${encodeURIComponent(p.name)}`)}>See my page</a> : <a {...link('upload')}>Upload your first place</a>}</>; }} />}
       </div>
       <Shot src={seedProjects[1].images![0]} sizes="(max-width: 940px) 1px, 480px" className="side-art" alt="" />
     </section>

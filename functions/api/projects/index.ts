@@ -1,4 +1,4 @@
-import { checkSpot } from '../../../server/geocode';
+import { checkSpot, toArea } from '../../../server/geocode';
 import { fail, json, readJson, type Api } from '../../../server/http';
 import { canStore, deleteFiles } from '../../../server/files';
 import { checkProject, LIST_SECONDS, listCache, listKey, listProjects, newId, PUBLIC } from '../../../server/projects';
@@ -44,6 +44,7 @@ export const onRequestPost: Api = async ({ request, env, data }) => {
   if (waiting!.n >= 5) return fail('You already have five places waiting. Finish or delete one first.', 409);
   const spot = await checkSpot(env, p);
   if ('error' in spot) return fail(spot.error, 400);
+  if (p.area || spot.area) Object.assign(p, toArea(p));
   const id = newId(p.title);
   await env.DB.prepare('INSERT INTO projects (id, user_id, title, place, country, lat, lng, osm, tag, game, scale, story, flags) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
     .bind(id, data.user.id, p.title, p.place, spot.country, p.lat, p.lng, p.osm, p.tag, p.game, p.scale, p.story, JSON.stringify(spot.flags)).run();

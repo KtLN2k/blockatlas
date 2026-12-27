@@ -31,11 +31,16 @@ test('the signed-in pages pass it too', async ({ page }) => {
   }
 });
 
-test('the site works with the keyboard alone', async ({ page }) => {
+test('the site works with the keyboard alone', async ({ page, isMobile }) => {
   await page.goto('/');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
-  for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
+  if (isMobile) {
+    for (let i = 0; i < 2; i++) await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    for (let i = 0; i < 2; i++) await page.keyboard.press('Tab');
+  } else for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/projects');
@@ -96,12 +101,13 @@ test('a missing file is a 404, and is never kept for long', async ({ request }) 
   expect((await request.get('/review')).status()).toBe(200);
 });
 
-test('a tab that was open during an update loads the new version', async ({ page }) => {
+test('a tab that was open during an update loads the new version', async ({ page, isMobile }) => {
   await page.route('https://tile.openstreetmap.org/**', (r) => r.abort());
   await page.goto('/');
   let gone = true;
   await page.route('**/assets/JoinPage-*.js', (r) => (gone ? r.fulfill({ status: 404, contentType: 'text/html', body: 'gone' }) : r.continue()));
   const again = page.waitForEvent('load');
+  if (isMobile) await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Join' }).click();
   gone = false;
   await again;

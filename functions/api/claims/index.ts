@@ -1,4 +1,4 @@
-import { checkSpot } from '../../../server/geocode';
+import { checkSpot, toArea } from '../../../server/geocode';
 import { clean, fail, json, readJson, type Api } from '../../../server/http';
 import { clientIp, useLimit } from '../../../server/ratelimit';
 import { hasLink } from '../../../server/words';
@@ -37,12 +37,13 @@ export const onRequestPost: Api = async ({ request, env, data }) => {
   if (await useLimit(env.DB, { name: 'claim', max: 10, windowSec: 86_400 }, data.user.id)) return fail('That is a lot of claims for one day. Please continue tomorrow.', 429);
   const spot = await checkSpot(env, { place, country, lat: b.lat, lng: b.lng, osm });
   if ('error' in spot) return fail(spot.error, 400);
+  const at = spot.area ? toArea({ lat: b.lat, lng: b.lng }) : { lat: b.lat, lng: b.lng };
   // A claim appears at once, so its name has to match the map. No person looks at it first.
   if (spot.flags.length) return fail('We could not match this place with the map. Search for it again and pick it from the list.', 400);
   const id = crypto.randomUUID();
   const row = await env.DB.prepare(`INSERT INTO claims (id, user_id, place, country, lat, lng, osm, expires_at)
     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, datetime('now', '+${CLAIM.days} days') WHERE (SELECT COUNT(*) FROM claims WHERE user_id = ?2 AND expires_at > datetime('now')) < ${CLAIM.each}
     AND NOT EXISTS (SELECT 1 FROM claims WHERE user_id = ?2 AND place = ?3 AND abs(lat - ?5) < 0.01 AND abs(lng - ?6) < 0.01 AND expires_at > datetime('now')) RETURNING id`)
-    .bind(id, data.user.id, place, spot.country, b.lat, b.lng, osm).first();
+    .bind(id, data.user.id, place, spot.country, at.lat, at.lng, osm).first();
   return row ? json({ id }, 201) : fail(`You can claim ${CLAIM.each} different places at a time. Upload one or let one go first.`, 409);
 };

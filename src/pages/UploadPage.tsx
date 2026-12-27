@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { GAMES, MAX_SHOTS, MIN_SHOT, seedProjects, TAGS, type Project } from '../data/projects';
 import { PlaceList, usePlaceSearch } from '../components/PlaceSearch';
+import { NoAnswer } from '../components/Loading';
+import Trust from '../components/Trust';
 import { SignInButton } from '../components/SignIn';
 import { Eyebrow, Icon, INDEPENDENT, Shot as Picture } from '../components/ui';
 import { api, messageOf } from '../lib/api';
 import { suggestPlaces, type PlaceResult } from '../lib/geo';
+import { isArea } from '../lib/file';
 import { useMe } from '../lib/me';
 import { publish } from '../lib/publish';
 import { link } from '../lib/router';
@@ -17,10 +20,10 @@ const fileId = (url: string) => url.split('/').pop()!;
 
 export default function UploadPage({ edit, profile, claim: claimed, onLocal, onPublished }: { edit: string | null; profile: Profile | null; claim: PlaceResult | null; onLocal: (p: Project) => string; onPublished: () => void }) {
   const claim = edit ? null : claimed;
-  const { me, open, uploads, maxWorldMb } = useMe();
+  const { me, open, failed, uploads, maxWorldMb, refresh } = useMe();
   const [place, setPlace] = useState<PlaceResult | null>(claim);
   const [placeText, setPlaceText] = useState(claim?.displayName ?? '');
-  const [form, setForm] = useState({ title: claim?.name ?? '', tag: TAGS[0], game: GAMES[0], scale: '1:1', story: '', lat: '', lng: '', country: '' });
+  const [form, setForm] = useState({ title: claim?.name ?? '', tag: TAGS[0], game: GAMES[0], scale: '1:1', story: '', area: false, lat: '', lng: '', country: '' });
   const [manual, setManual] = useState(false);
   const [shots, setShots] = useState<Shot[]>([]);
   const [world, setWorld] = useState<File | null>(null);
@@ -41,7 +44,7 @@ export default function UploadPage({ edit, profile, claim: claimed, onLocal, onP
       setOld(p);
       setPlace({ name: p.place, displayName: `${p.place}, ${p.country}`, lat: p.lat, lng: p.lng, country: p.country, osm: p.osm });
       setPlaceText(`${p.place}, ${p.country}`);
-      setForm({ title: p.title, tag: p.tag, game: p.game ?? GAMES[0], scale: p.scale ?? '', story: p.story, lat: String(p.lat), lng: String(p.lng), country: p.country });
+      setForm({ title: p.title, tag: p.tag, game: p.game ?? GAMES[0], scale: p.scale ?? '', story: p.story, area: isArea(p.lat, p.lng), lat: String(p.lat), lng: String(p.lng), country: p.country });
       setShots((p.images ?? []).map((url) => ({ id: ++count.current, url })));
     }, (e) => setLost(messageOf(e)));
   }, [edit, me]);
@@ -49,8 +52,9 @@ export default function UploadPage({ edit, profile, claim: claimed, onLocal, onP
   live.current = shots;
   useEffect(() => () => live.current.forEach((s) => URL.revokeObjectURL(s.url)), []);
 
-  const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
-  const builder = open ? me?.name : profile?.name;
+  const set = (k: Exclude<keyof typeof form, 'area'>) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
+  // While accounts are closed this is a preview: a draft needs no name.
+  const builder = open ? me?.name : profile?.name ?? 'You';
   const pick = (r: PlaceResult) => { setPlace(r); setPlaceText(r.displayName); search.reset(); setForm((f) => ({ ...f, title: f.title || r.name })); };
   const addShots = async (files: FileList | null) => {
     const read = await Promise.allSettled([...(files ?? [])].slice(0, MAX_SHOTS - shots.length).map((f) => shrinkImage(f)));
@@ -79,7 +83,7 @@ export default function UploadPage({ edit, profile, claim: claimed, onLocal, onP
     setError('');
     const draft = {
       title: form.title.trim(), place: (manual ? null : place?.name) ?? placeText.split(',')[0].trim(), country: (manual ? form.country.trim() : place?.country) || placeText.split(',').pop()!.trim(),
-      lat, lng, osm: manual ? undefined : place?.osm, tag: form.tag, game: form.game, scale: form.scale.trim(), story: form.story.trim(), ownBuild: own,
+      lat, lng, osm: manual ? undefined : place?.osm, tag: form.tag, game: form.game, scale: form.scale.trim(), story: form.story.trim(), area: form.area, ownBuild: own,
     };
     if (open) {
       try {
@@ -91,8 +95,9 @@ export default function UploadPage({ edit, profile, claim: claimed, onLocal, onP
       return;
     }
     const slug = draft.title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'place';
-    const { ownBuild: _, ...details } = draft;
-    setError(onLocal({ ...details, world: { name: world!.name, bytes: world!.size }, id: `${slug}-${Date.now().toString(36)}`, builder, images: await Promise.all(shots.map((s) => toDataUrl(s.blob!))), mine: true, createdAt: new Date().toISOString() }));
+    const { ownBuild: _, area, ...details } = draft;
+    const about = (n: number) => (area ? Math.round(n * 100) / 100 : n);
+    setError(onLocal({ ...details, lat: about(lat), lng: about(lng), world: { name: world!.name, bytes: world!.size }, id: `${slug}-${Date.now().toString(36)}`, builder, images: await Promise.all(shots.map((s) => toDataUrl(s.blob!))), mine: true, createdAt: new Date().toISOString() }));
   };
 
   if (result) return (
@@ -112,9 +117,11 @@ export default function UploadPage({ edit, profile, claim: claimed, onLocal, onP
     <section className="wrap page split">
       <div>
         <Eyebrow>Upload</Eyebrow>
-        <h1>{old ? <>Change your <em>place.</em></> : claim ? <>Build <em>{claim.name}.</em></> : <>Share your <em>place.</em></>}</h1>
-        <p className="lede">Open to every builder and every real place. Build it in your own Minecraft, then share your screenshots and the world here.</p>
-        {me !== undefined && !builder && <div className="notice"><p>{open && !me ? 'Sign in to upload. Your place carries your builder name.' : 'First, give yourself a builder name.'}</p>{open && !me ? <SignInButton back="/upload" /> : <a className="btn dark small" {...link('join')}>Create my profile <Icon name="arrow" size={16} /></a>}</div>}
+        <h1>{old ? <>Change your <em>place.</em></> : claim ? <>Build <em>{claim.name}.</em></> : open ? <>Share your <em>place.</em></> : <>Prepare your <em>place.</em></>}</h1>
+        <p className="lede">{open ? 'Open to every builder and every real place. Build it in your own Minecraft, then share your screenshots and the world here.' : 'Uploads open soon. This preview shows what a build needs, and checks your pictures and file on your own device.'}</p>
+        {!open && !failed && <div className="notice"><p><b>Nothing is sent or published yet.</b> Your draft stays in this browser, and nobody else sees it.</p></div>}
+        {failed && <NoAnswer what="We can’t tell right now whether uploads are open. You can still prepare a draft in this browser." retry={() => void refresh()} />}
+        {open && me !== undefined && !builder && <div className="notice"><p>{open && !me ? 'Sign in to upload. Your place carries your builder name.' : 'First, give yourself a builder name.'}</p>{open && !me ? <SignInButton back="/upload" /> : <a className="btn dark small" {...link('join')}>Create my profile <Icon name="arrow" size={16} /></a>}</div>}
         {old?.note && <div className="notice"><p><b>What to change:</b> {old.note}</p></div>}
         {closed && <div className="notice"><p>Uploads are paused for the moment. Please come back soon.</p></div>}
         <form className="panel" onSubmit={(e) => void submit(e)} aria-busy={!!step}>
@@ -130,6 +137,7 @@ export default function UploadPage({ edit, profile, claim: claimed, onLocal, onP
             <p className="hint" role="status">{place && !manual ? `Pinned at ${place.lat.toFixed(4)}, ${place.lng.toFixed(4)}` : search.error || (search.found?.length === 0 ? 'No place found. Try another name, or type the coordinates.' : '')}</p>
             <button type="button" className="text-link" onClick={() => setManual(!manual)}>{manual ? 'Use the search result instead' : 'Type the coordinates myself'}</button>
           </div>
+          <label className="check"><input type="checkbox" checked={form.area} onChange={(e) => setForm({ ...form, area: e.target.checked })} /><span>It is a private home or a school. Pin only its area, about a kilometre wide. This is required for both.</span></label>
           {manual && <div className="row three"><label>Latitude<input inputMode="decimal" value={form.lat} onChange={set('lat')} placeholder="40.7829" /></label><label>Longitude<input inputMode="decimal" value={form.lng} onChange={set('lng')} placeholder="-73.9654" /></label><label>Country<input value={form.country} onChange={set('country')} maxLength={60} /></label></div>}
           <label>Project title<input required value={form.title} onChange={set('title')} minLength={3} maxLength={80} placeholder="Central Park in autumn" /></label>
           <div className="field">
@@ -153,10 +161,10 @@ export default function UploadPage({ edit, profile, claim: claimed, onLocal, onP
           {error && <p className="error" role="alert">{error}</p>}
           {step ? <div className="progress" role="status"><span>{step.what}…</span><div><i style={{ width: `${(100 * (step.done + 0.5)) / step.of}%` }} /></div></div>
             : <button className="btn dark" disabled={!builder || closed || (!!edit && !old)}>{open ? 'Send for review' : 'Save my draft'} <Icon name="arrow" /></button>}
-          <p className="hint">{open ? <>Upload only your own work. By sending it you accept the <a {...link('terms')}>terms</a> and the <a {...link('rules')}>upload rules</a>.</> : 'Publishing for everyone opens with sign-in. Until then your draft is saved in this browser only, and your world file stays on your device.'}</p>
+          <p className="hint">{open ? <>Upload only your own work. By sending it you accept the <a {...link('terms')}>terms</a> and the <a {...link('rules')}>upload rules</a>.</> : 'Saving keeps the draft in this browser only. Your world file stays on your device, so keep it.'}</p>
         </form>
       </div>
-      <aside className="ready">
+      <div className="beside"><aside className="ready">
         <Picture src={seedProjects[0].images![0]} sizes="(max-width: 940px) 94vw, 440px" alt="A screenshot from inside Minecraft: a campus square with a tall white building and trees" />
         <h2>What makes a build complete</h2>
         <ul className="ticks">
@@ -165,7 +173,8 @@ export default function UploadPage({ edit, profile, claim: claimed, onLocal, onP
           <li><Icon name="check" /><span><b>The real place.</b> It is pinned where it stands. Any scale is welcome.</span></li>
         </ul>
         <p className="hint">No renders, drawings or pictures of other people’s builds. If you built as part of a team, check that you may share it. The <a {...link('rules')}>upload rules</a> say how we check.</p>
-      </aside>
+      </aside></div>
+      <div className="wide"><Trust /></div>
     </section>
   );
 }

@@ -1,33 +1,62 @@
 import { useState } from 'react';
-import type { Project } from '../data/projects';
-import { PlaceSearch } from '../components/PlaceSearch';
+import { TAGS, type Project } from '../data/projects';
+import { PlaceList, SearchStatus, usePlaceSearch } from '../components/PlaceSearch';
 import { ProjectCard } from '../components/ProjectCard';
 import { Eyebrow, Icon } from '../components/ui';
-import { plain } from '../lib/geo';
-import { link } from '../lib/router';
+import { placePath, plain } from '../lib/geo';
+import { useMe } from '../lib/me';
+import { go, link } from '../lib/router';
 
-export default function Projects({ projects, loading, offline }: { projects: Project[]; loading: boolean; offline: boolean }) {
+/**
+ * One search box for two questions. While typing, the builds on this page are
+ * filtered. If the place is not among them, the same words can be looked up on
+ * the world map, built or not.
+ */
+export default function Projects({ projects, loading, offline, kind }: { projects: Project[]; loading: boolean; offline: boolean; kind: string | null }) {
+  const { open } = useMe();
   const [sort, setSort] = useState<'new' | 'liked'>('new');
-  const [query, setQuery] = useState('');
-  const [tag, setTag] = useState('All');
-  const tags = ['All', ...new Set(projects.map((p) => p.tag))];
-  const q = plain(query);
+  const s = usePlaceSearch();
+  const tag = kind && TAGS.includes(kind) ? kind : 'All';
+  const count = (t: string) => projects.filter((p) => t === 'All' || p.tag === t).length;
+  const tags = ['All', ...new Set([...projects.map((p) => p.tag), ...(tag === 'All' ? [] : [tag])])];
+  const q = plain(s.q);
+  const words = s.q.trim();
   const shown = projects.filter((p) => (tag === 'All' || p.tag === tag) && plain(`${p.title} ${p.place} ${p.country} ${p.builder}`).includes(q));
   if (sort === 'liked') shown.sort((a, b) => (b.likes ?? -1) - (a.likes ?? -1));
+  const filtered = !!q || tag !== 'All';
+  const clear = () => { s.type(''); if (tag !== 'All') go('projects', true); };
+  const world = <button type="button" className="btn dark small" disabled={s.busy || words.length < 2} onClick={() => void s.submit()}><Icon name="map" size={16} /> {s.busy ? 'Searching…' : `Look for “${words}” on the world map`}</button>;
   return (
     <section className="wrap page">
       <Eyebrow>Projects</Eyebrow>
       <h1>Places people <em>built.</em></h1>
-      <p className="lede">Minecraft builds of real places, open to every builder. Each has screenshots from the game and a world or schematic to download.</p>
-      <PlaceSearch />
+      <p className="lede">{loading ? 'Real places, rebuilt in Minecraft.' : `${projects.length} real ${projects.length === 1 ? 'place' : 'places'} so far, rebuilt in Minecraft.`} This is an early beta. Each build has pictures from the game and a file to download.</p>
+      <div className="place-search one-search">
+        <form className="search-box" role="search" onSubmit={(e) => { e.preventDefault(); void s.submit(); }}>
+          <Icon name="search" size={20} />
+          <input value={s.q} onChange={(e) => s.type(e.target.value)} placeholder="Filter by place, country or builder" aria-label="Search the builds, or any real place" aria-describedby="search-help" enterKeyHint="search" autoComplete="off" />
+          {s.q && <button type="button" className="round clear" aria-label="Clear the search" onClick={() => s.type('')}><Icon name="close" size={16} /></button>}
+        </form>
+        <p className="hint" id="search-help">Typing filters the builds below. Not there? Look the same words up on the world map, built or not.</p>
+        {words.length > 1 && <div className="actions">{world}</div>}
+        {!s.busy && s.found && s.found.length > 0 && <PlaceList inline results={s.found} credit onPick={(r) => { s.reset(); go(placePath(r)); }} />}
+        {(s.busy || s.error || s.found?.length === 0) && <SearchStatus s={s} />}
+      </div>
       <div className="toolbar">
-        <div className="chips" role="group" aria-label="Kind of place">{tags.map((t) => <button key={t} type="button" className={`chip${tag === t ? ' on' : ''}`} aria-pressed={tag === t} onClick={() => setTag(t)}>{t}</button>)}</div>
-        <div className="tools"><input className="filter" placeholder="Filter by name, country or builder" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Filter projects" /><select className="filter sort" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sort projects"><option value="new">Newest first</option><option value="liked">Most liked</option></select></div>
+        <div className="chips" role="group" aria-label="Kind of place">{tags.map((t) => <a key={t} className={`chip${tag === t ? ' on' : ''}`} aria-current={tag === t ? 'true' : undefined} {...link(t === 'All' ? 'projects' : `projects?kind=${encodeURIComponent(t)}`, true)}>{t} <small>{loading ? '' : count(t)}</small></a>)}</div>
+        {open && <div className="tools"><select className="filter sort" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sort projects"><option value="new">Newest first</option><option value="liked">Most liked</option></select></div>}
       </div>
       {offline && <div className="notice"><p>We could not load the shared projects. These are only the ones we opened with.</p><button type="button" className="btn light small" onClick={() => window.location.reload()}>Try again</button></div>}
+      <p className="results" role="status">{loading ? 'Loading the builds…' : filtered ? <>{shown.length} of {projects.length} {projects.length === 1 ? 'build' : 'builds'} <button type="button" className="text-link" onClick={clear}>Show all</button></> : ''}</p>
       <h2 className="sr-only">Results</h2>
       <div className="cards" aria-busy={loading}>{loading ? [0, 1, 2].map((i) => <div key={i} className="card ghost" aria-hidden="true"><div className="card-art" /><div className="card-body" /></div>) : shown.map((p) => <ProjectCard key={p.id} p={p} />)}</div>
-      {!loading && !shown.length && <div className="empty"><h2>Nobody has uploaded this yet.</h2><p>So it is open. Find the real place on the map and claim it, or upload a build you already have.</p><div className="actions center"><a className="btn dark" {...link('map')}>Find an open place <Icon name="arrow" /></a><a className="btn light" {...link('upload')}>Upload a build</a></div></div>}
+      {!loading && !shown.length && (
+        <div className="empty">
+          <h2>{q ? `None of our ${projects.length} builds matches “${words}”.` : `No ${tag.toLowerCase()} here yet.`}</h2>
+          <p>{q ? 'That only means it is not here. Look on the world map to see the real place.' : 'The site is young. Search the map for a place you know, or look at the other builds.'}</p>
+          <div className="actions center">{q && words.length > 1 ? world : <a className="btn dark" {...link('map')}>Open the world map <Icon name="arrow" /></a>}<button type="button" className="btn light" onClick={clear}>Show all builds</button></div>
+        </div>
+      )}
     </section>
   );
 }

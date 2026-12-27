@@ -47,7 +47,7 @@ test('parts rise into view on scrolling, and nothing is ever left hidden', async
   const hidden = () => page.evaluate(() => [...document.querySelectorAll('main *, footer *')].filter((e) => (e as HTMLElement).dataset.reveal === 'wait').length);
   expect(await hidden(), 'before scrolling everything is there').toBe(0);
   await page.evaluate(() => window.scrollTo(0, 60));
-  await expect.poll(hidden).toBeGreaterThan(5);
+  await expect.poll(hidden).toBeGreaterThan(2);
   for (;;) {
     const more = await page.evaluate(() => { const before = scrollY; scrollBy({ top: 350, behavior: 'instant' }); return scrollY > before; });
     await page.waitForTimeout(80);

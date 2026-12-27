@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { DISCLAIMER, Eyebrow, INDEPENDENT } from '../components/ui';
 import { seedProjects } from '../data/projects';
 import { BRAND } from '../lib/brand';
-import { useMe } from '../lib/me';
+import { Soon, useMe } from '../lib/me';
 import { link } from '../lib/router';
 
 /** Same number as TRUST.approved on the server; a test compares them. */
@@ -12,16 +12,21 @@ const Page = ({ title, undated, children }: { title: string; undated?: boolean; 
   <article className="wrap page"><Eyebrow>{BRAND.name}</Eyebrow><h1>{title}</h1><div className="prose">{!undated && <p>Last changed 27 December 2026.</p>}{children}</div></article>
 );
 
+/** While accounts are closed, pages that explain taking part begin with what is true today. */
+const NotYet = ({ children }: { children: ReactNode }) => (useMe().open ? null : <div className="notice today"><p><b>Early beta: what is true today.</b> {children}</p></div>);
+const PREVIEW = 'You can search, look at the builds and download them. Accounts, uploads, comments, likes, claims and private messages are not open yet. What this page says about them starts when they open.';
+
 const Privacy = () => (
   <Page title="Privacy">
+    <NotYet>Nobody has an account here, so we hold no names, emails, uploads or messages. Only the parts about looking around, counting visits, limits, Cloudflare and OpenStreetMap apply now. The parts marked “Coming soon” start when accounts open.</NotYet>
     <h2>What we keep</h2>
     <ul>
       <li><b>If you only look around:</b> no account, no tracking cookies and no advertising.</li>
-      <li><b>If you sign in:</b> the number Google gives us for your account, and the builder name, text, town and colour you choose. We compare your email address once when you sign in, to recognise the site’s owner, and do not store it.</li>
-      <li><b>If you comment or claim a place:</b> what you write or claim, with your builder name and the date. Everyone can see it.</li>
-      <li><b>If you upload:</b> your project, screenshots and world or schematic file. We remove hidden details such as camera data and GPS position from pictures.</li>
-      <li><b>If you report a project:</b> what you write and any contact details you add. Only our reviewers see them.</li>
-      <li><b>If you write to us:</b> your message and any contact details you add. Only the owner of the site sees them.</li>
+      <li><b>If you sign in:</b> <Soon /> the number Google gives us for your account, and the builder name, text, town and colour you choose. We compare your email address once when you sign in, to recognise the site’s owner, and do not store it.</li>
+      <li><b>If you comment or claim a place:</b> <Soon /> what you write or claim, with your builder name and the date. Everyone can see it.</li>
+      <li><b>If you upload:</b> <Soon /> your project, screenshots and world or schematic file. We remove hidden details such as camera data and GPS position from pictures.</li>
+      <li><b>If you report a project:</b> <Soon /> what you write and any contact details you add. Only our reviewers see them.</li>
+      <li><b>If you write to us:</b> <Soon /> your message and any contact details you add. Only the owner of the site sees them.</li>
     </ul>
     <h2>Why we may keep it</h2>
     <p>We need your account and uploads to give you the service you asked for. We keep reports, messages, limits and counts because we have a fair interest in a safe site that works. We do not sell data, show advertising or build profiles of people.</p>
@@ -34,7 +39,8 @@ const Privacy = () => (
       <li>Backups: 30 days</li>
     </ul>
     <h2>Cookies and browser storage</h2>
-    <p>One cookie keeps you signed in, for up to 30 days. A second one lasts ten minutes while you sign in. Your browser may also remember a profile or places you saved before signing in.</p>
+    <p>Looking around sets no cookie. Your browser remembers drafts you save, whether you paused the motion, and whether accounts were open last time. That stays on your device.</p>
+    <p><Soon /> One cookie keeps you signed in, for up to 30 days. A second one lasts ten minutes while you sign in.</p>
     <h2>Limits against abuse</h2>
     <p>To stop floods of requests we count them with a scrambled form of your internet address. The key that scrambles it changes every day, and the counts are cleared after about a day. We never store the address itself.</p>
     <h2>Counting visits</h2>
@@ -42,18 +48,19 @@ const Privacy = () => (
     <h2>Who else is involved</h2>
     <ul>
       <li><b>Cloudflare</b> runs our servers and stores the data.</li>
-      <li><b>Google</b> handles sign-in, if you choose it.</li>
+      <li><b>Google</b> <Soon /> handles sign-in, if you choose it.</li>
       <li><b>OpenStreetMap</b> serves the map pictures directly to your browser, so it sees your internet address on pages with a map. Place searches, and the check that an upload or claim stands in the right spot, go through our server, without your address or name.</li>
-      <li><b>VirusTotal</b> may be asked by a reviewer whether an uploaded file is known to be harmful. Only the file’s fingerprint is looked up, never the file or your name.</li>
+      <li><b>VirusTotal</b> <Soon /> may be asked by a reviewer whether an uploaded file is known to be harmful. Only the file’s fingerprint is looked up, never the file or your name.</li>
     </ul>
     <h2>Your choices</h2>
-    <p>You can change your profile, download your data or delete your account at any time on the <a {...link('join')}>Join page</a>. Deleting removes your profile, projects, pictures and world files. Copies in backups are gone within 30 days, and a picture can stay in a nearby cache for up to two hours.</p>
+    <p><Soon /> You can change your profile, download your data or delete your account at any time on the <a {...link('join')}>Join page</a>. Deleting removes your profile, projects, pictures and world files. Copies in backups are gone within 30 days, and a picture can stay in a nearby cache for up to two hours.</p>
     <p>To ask a question, correct something or object, use <Contact />. You can also complain to the data protection authority where you live.</p>
   </Page>
 );
 
 const Terms = () => (
   <Page title="Terms">
+    <NotYet>{PREVIEW}</NotYet>
     <p>{BRAND.name} is a free and open platform for Minecraft builds of real places. It is not a server and not a game. By making an account or uploading, you agree to this page.</p>
     <p>{INDEPENDENT}</p>
     <h2>Who can join</h2>
@@ -65,10 +72,11 @@ const Terms = () => (
       <li>real places built in Minecraft, by you or with permission to share them</li>
       <li>screenshots taken inside the game, without personal details of other people. No renders, drawings or generated pictures</li>
       <li>the world or schematic of that same build, so others can use it in Minecraft, without harmful software</li>
+      <li>no exact location of a private home or a school. Pin its area only</li>
     </ul>
     <p>Hateful, sexual, violent or illegal content, harassment and spam are not allowed. The <a {...link('rules')}>upload rules</a> say more. We review uploads and comments and may decline or remove them, and may suspend accounts that break these rules.</p>
     <h2>Downloads</h2>
-    <p>World files come from other people. We check them, but cannot promise that every file is safe or works in your game. Keep a copy of your own worlds before you add anything.</p>
+    <p>Worlds and schematics come from other people. We check them, but cannot promise that every file is safe or works in your game. Keep a copy of your own worlds before you add anything.</p>
     <h2>No promises</h2>
     <p>The service is offered as it is and may change or stop. The map shows where a build belongs in the real world. Do not use it for navigation.</p>
     <h2>Minecraft</h2>
@@ -82,7 +90,7 @@ const Copyright = () => (
   <Page title="Copyright">
     <p>Builders keep the rights to their work, and we take down work that is used without permission.</p>
     <h2>Report a project</h2>
-    <p>Open the project, choose “Report this project” and pick “It uses my work without permission”. A person looks at every report. Please include:</p>
+    <p>Open the build and choose “Report this build”. A person looks at every report. Please include:</p>
     <ul>
       <li>which work is yours, with a link to the original if there is one</li>
       <li>what on the page copies it</li>
@@ -90,7 +98,8 @@ const Copyright = () => (
       <li>that you believe in good faith the use is not allowed by you or by the law, and that what you wrote is true</li>
       <li>your full name, as a signature</li>
     </ul>
-    <p>The contact details you leave are visible only to our reviewers. Please report honestly: knowingly false claims can have legal consequences.</p>
+    <NotYet>Private reports open together with accounts. Until then the report button leads to our public page, so leave out private details there and say how we can reach you.</NotYet>
+    <p>Contact details in a private report are visible only to our reviewers. Please report honestly: knowingly false claims can have legal consequences.</p>
     <h2>What happens next</h2>
     <p>If the report holds up, we remove the project with its pictures and world file, and its builder sees why. Builders who do this repeatedly lose their account.</p>
     <h2>If your work was removed by mistake</h2>
@@ -120,12 +129,15 @@ const Credits = () => (
 );
 
 const FAQ: [string, ReactNode][] = [
-  [`Is ${BRAND.name} a Minecraft server or a game?`, 'Neither. There is nothing to join or install. You build in your own Minecraft and share the result here, and visitors open your download in theirs.'],
-  ['Who can upload?', <>Anyone who built a real place in Minecraft, from one house to a whole city, at any scale, in Java or Bedrock. We look at your first uploads before they appear. The <a {...link('rules')}>upload rules</a> explain it.</>],
+  [`Is ${BRAND.name} a Minecraft server or a game?`, 'Neither. There is nothing to install. People build in their own Minecraft, and visitors open the download in theirs.'],
+  ['What works today?', <>Searching any real place, looking at the first builds, the world map and downloading, all without an account. <Soon>Coming soon:</Soon> accounts, uploads, comments, likes and claims.</>],
+  ['Whose are the first builds?', <>They come from builders who published them under open licences. We added them, they did not upload them here. The <a {...link('credits')}>credits</a> name everybody.</>],
+  ['Can I just walk into a build?', 'You open it in your own Minecraft. A world is unzipped into your saves folder. A schematic is a single building that you paste into a world with a free tool such as WorldEdit or Litematica. Each build says which one it is, its version and its size before you download.'],
+  ['Who will be able to upload?', <><Soon /> Anyone who built a real place in Minecraft, from one house to a whole city, at any scale, in Java or Bedrock. A person looks at first uploads before they appear. The <a {...link('rules')}>upload rules</a> explain it.</>],
   ['What does an upload need?', 'At least one screenshot taken inside the game, and the world or a schematic to download. No renders, drawings or generated pictures.'],
-  ['What does claiming a place do?', 'It shows others that you are building it, for 60 days. It does not lock the spot, and a place can have more than one build.'],
+  ['What does claiming a place do?', <><Soon /> It shows others that you are building it, for 60 days. It does not lock the spot, and a place can have more than one build.</>],
   ['How is this different from BuildTheEarth?', <>BuildTheEarth is one shared project that builds the whole planet at 1:1, with regional teams and their own servers. {BRAND.name} is not a building project. It is an open place to publish and find builds by anyone, made anywhere. If you build with a team, ask the team before you share its work. The two are not connected.</>],
-  ['What does it cost?', 'Nothing. Browsing and downloading need no account. Uploading, commenting and claiming take one tap with Google. You do need your own copy of Minecraft to open a build.'],
+  ['What does it cost?', <>Nothing. Browsing and downloading need no account. You do need your own copy of Minecraft to open a build. <Soon /> Uploading, commenting and claiming will take one tap with Google.</>],
   ['Who owns a build?', <>Its builder, always. The <a {...link('terms')}>terms</a> say what you allow us to do, and the <a {...link('credits')}>credits</a> name the builders behind the first builds.</>],
   ['Is this an official Minecraft site?', <>No. {INDEPENDENT} We use the name Minecraft only to say which game a build was made in and opens in. The site shows none of the game’s logos or official artwork. <b>{DISCLAIMER}</b></>],
 ];
@@ -133,30 +145,25 @@ const About = () => (
   <Page title="About" undated>
     <p className="slogan">{BRAND.slogan}</p>
     <p>All over the world, people rebuild real places inside Minecraft: their school, their street, a whole city centre. Most of that work is hard to find. {BRAND.name} is an open platform that puts it on one map.</p>
+    <NotYet>{PREVIEW}</NotYet>
     <ul>
-      <li><b>Discover.</b> Search a real place and see who built it, with screenshots from the game.</li>
-      <li><b>Download.</b> Every build comes with its world or schematic, so you can walk through it yourself.</li>
-      <li><b>Claim.</b> If nobody has uploaded a place yet, it is open, and it can be yours.</li>
+      <li><b>Discover.</b> Search a real place and see who built it, with pictures from the game.</li>
+      <li><b>Download.</b> Every build comes with a world or a schematic for your own Minecraft.</li>
+      <li><b>Share.</b> <Soon /> Upload your own build, or claim a place that is still open.</li>
     </ul>
     <h2>How it works, in plain words</h2>
-    <p>People build real places inside their own copy of Minecraft. They take screenshots in the game, save the world or export a schematic, and upload both here with the spot on the real map. We check each upload, then show it with the builder’s name. Visitors can look around, and download the file to walk through the build in their own game.</p>
+    <p>People build real places inside their own copy of Minecraft, take pictures in the game and save the world or a schematic. This site shows those builds at their place on the real map, with the builder’s name and the file. We opened with {seedProjects.length} builds whose makers had published them for everyone.</p>
+    <p><Soon>From the day uploads open:</Soon> builders send in their own work, we check it, and then it appears.</p>
     <p>We make none of the builds and we do not run the game. {INDEPENDENT}</p>
-    <div className="actions"><a className="btn dark" {...link('projects')}>Explore projects</a><a className="btn light" {...link('upload')}>Upload your place</a></div>
+    <div className="actions"><a className="btn dark" {...link('projects')}>Explore projects</a><a className="btn light" {...link('map')}>Search the map</a></div>
     <h2 id="faq">Questions</h2>
-    <NotYet />
     {FAQ.map(([q, a]) => <section key={q}><h3>{q}</h3><p>{a}</p></section>)}
   </Page>
 );
 
-/** Until sign-in is switched on, pages that explain taking part say so. */
-const NotYet = () => {
-  const { me, open } = useMe();
-  return me !== undefined && !open ? <p className="notice">Sign-in opens soon. Until then nobody can upload, comment or claim for others to see, but you can prepare a draft in your own browser.</p> : null;
-};
-
 const Rules = () => (
   <Page title="Upload rules">
-    <NotYet />
+    <NotYet>{PREVIEW} You can already prepare a draft in your own browser.</NotYet>
     <p>{BRAND.name} is open to every builder, alone or in a team, anywhere in the world. These rules keep it worth visiting.</p>
     <h2>No account needed</h2>
     <p>Searching, looking around, reading and downloading are free for everyone, without signing in.</p>
@@ -177,6 +184,7 @@ const Rules = () => (
       <li>Links, advertising and the same thing again and again</li>
       <li>Programs, locked archives or anything harmful in a file</li>
       <li>Personal details of other people</li>
+      <li>The exact spot of a private home or a school. We pin those to their area, about a kilometre wide, and leave out the address</li>
     </ul>
     <h2>How uploads are checked</h2>
     <ol>

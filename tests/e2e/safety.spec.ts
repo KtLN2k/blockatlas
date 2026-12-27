@@ -7,6 +7,8 @@ const answer = (page: Page, results: unknown[], status = 200) =>
 test('text in a place link is never run as code', async ({ page }) => {
   const name = '<img src=x onerror="window.__hit=1">';
   await page.goto(`/place?${new URLSearchParams({ name, lat: '0', lng: '-140' })}`);
+  await page.route('https://tile.openstreetmap.org/**', (r) => r.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') }));
+  await page.reload();
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
   await page.locator('.map-pin.open').click();
   await expect(page.locator('.leaflet-popup')).toContainText(name);
@@ -34,13 +36,13 @@ test('search waits for submit and shows an open place', async ({ page }) => {
   let calls = 0;
   page.on('request', (r) => { if (r.url().includes('/api/geocode')) calls++; });
   await answer(page, [{ name: 'Ramat Gan', displayName: 'Ramat Gan, Israel', lat: 32.0684, lng: 34.8248, country: 'Israel', osm: 'relation/1382923' }]);
-  await page.goto('/projects');
+  await page.goto('/map');
   await page.getByLabel('Search a real place').fill('Ramat Gan');
   await page.waitForTimeout(700);
   expect(calls).toBe(0);
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await page.getByRole('button', { name: /^Ramat Gan/ }).click();
-  await expect(page.getByRole('heading', { name: 'Nobody has built Ramat Gan yet.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nobody has built Ramat Gan here yet.' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'School of Applied Arts' })).toBeVisible();
   expect(calls).toBe(1);
 });
@@ -53,7 +55,7 @@ test('a built place shows its build', async ({ page }) => {
 
 test('a failed search says so', async ({ page }) => {
   await answer(page, [], 503);
-  await page.goto('/projects');
+  await page.goto('/map');
   await page.getByLabel('Search a real place').fill('Paris');
   await page.keyboard.press('Enter');
   await expect(page.getByText('Place search is busy')).toBeVisible();
@@ -62,7 +64,7 @@ test('a failed search says so', async ({ page }) => {
 test('a search that never gets an answer says so instead of spinning on', async ({ page }) => {
   test.setTimeout(45_000);
   await page.route('**/api/geocode?**', () => { /* never answered */ });
-  await page.goto('/projects');
+  await page.goto('/map');
   await page.getByLabel('Search a real place').fill('Paris');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Searching…' })).toBeVisible();

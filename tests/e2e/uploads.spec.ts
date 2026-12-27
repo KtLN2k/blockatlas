@@ -16,7 +16,7 @@ async function fillIn(page: Page, title: string, worldPath: string) {
   await expect(page.getByAltText('Screenshot 2')).toBeVisible();
   await page.getByLabel('Story').fill('Every path and pond, built over one winter.');
   await page.setInputFiles('input[accept*=".zip"]', worldPath);
-  await page.getByRole('checkbox').check();
+  await page.getByRole('checkbox', { name: /my own Minecraft build/ }).check();
 }
 
 test('upload, review, publish, download, report and remove', async ({ page, browser, baseURL }, info) => {
@@ -82,7 +82,7 @@ test('upload, review, publish, download, report and remove', async ({ page, brow
   expect([...(await file.body()).subarray(0, 2)]).toEqual([0x50, 0x4b]);
 
   await guest.goto(`/project/${mine.id}`);
-  await guest.getByRole('button', { name: 'Report this project' }).click();
+  await guest.getByRole('button', { name: 'Report this build' }).click();
   await guest.getByLabel('What is wrong?').selectOption('copyright');
   await guest.getByRole('button', { name: 'Send report' }).click();
   await expect(guest.getByText('Thank you. A person will look at it.')).toBeVisible();

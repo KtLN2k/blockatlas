@@ -14,6 +14,8 @@ const PATHS: Record<string, ReactNode> = {
   heart: <path d="M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.4c0 6.2-8.5 11.1-8.5 11.1Z" />,
   cube: <path d="M12 3 4 7.5v9L12 21l8-4.5v-9ZM4 7.5l8 4.5 8-4.5M12 12v9" />,
   map: <path d="m3.5 6.5 5.5-2.5 6 2.5 5.5-2.5v13.5L15 20l-6-2.5L3.5 20ZM9 4v13.5M15 6.5V20" />,
+  flag: <path d="M5.500 21V4M5.500 5h11.500l-2 4 2 4H5.500" />,
+  menu: <path d="M4 7.500h16M4 12h16M4 16.500h16" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   pause: <path d="M8.500 5v14M15.500 5v14" />,
   play: <path d="M8 5.500v13l10.500-6.500Z" />,
@@ -46,4 +48,6 @@ export function ProjectImage({ p, sizes, index = 0, eager }: { p: Project; sizes
 export const Seen = ({ p, what }: { p: Project; what: string }) => <a className="seen" {...link(`project/${p.id}`)}>{what}, built by {p.builder}</a>;
 /** Says plainly who we are not. The capitals are the words that Mojang's usage guidelines ask for. */
 export const INDEPENDENT = `${BRAND.name} is an independent platform. It is not affiliated with, endorsed by or connected to Mojang, Microsoft or Minecraft.`;
+/** The short form, for places where a visitor decides something. */
+export const FAN = 'Independent fan platform. Not by Mojang or Microsoft.';
 export const DISCLAIMER = 'NOT AN OFFICIAL MINECRAFT SERVICE. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.';

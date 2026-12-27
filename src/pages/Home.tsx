@@ -1,15 +1,18 @@
 import { seedProjects, type Project } from '../data/projects';
 import Carousel from '../components/Carousel';
-import { artUrl, Eyebrow, Icon, Seen, Shot } from '../components/ui';
+import { PlaceSearch } from '../components/PlaceSearch';
+import { artUrl, Eyebrow, FAN, Icon, Seen, Shot } from '../components/ui';
 import { BRAND } from '../lib/brand';
+import { Soon, useMe } from '../lib/me';
 import { lean, straighten } from '../lib/motion';
 import { link } from '../lib/router';
 
-const KINDS = [['Landmarks', 'pin'], ['Cities', 'cube'], ['Campuses', 'map'], ['Villages', 'heart'], ['Nature', 'spark']] as const;
+/** The words, the icon, and the kind that the projects page filters by. */
+const KINDS = [['Landmarks', 'pin', 'Landmark'], ['Cities', 'cube', 'City'], ['Campuses', 'map', 'Campus'], ['Villages', 'heart', 'Village'], ['Nature', 'spark', 'Nature']] as const;
 const STEPS = [
-  ['search', 'Search a real place', 'Your street, Central Park, the village you grew up in. See who built it, or that it is still open.'],
-  ['cube', 'Claim it and build it', 'Build in your own Minecraft, at any scale and on your own. Then upload screenshots from the game with the world or a schematic.'],
-  ['download', 'Download and walk in', 'Every build here comes with its world or schematic, so you can open it in your own Minecraft.'],
+  ['search', 'Search a real place', 'Your street, Central Park, the village you grew up in. See who built it, or that it is still open.', ''],
+  ['cube', 'Build it and share it', 'Build in your own Minecraft, at any scale. Then share pictures from the game with the world or a schematic.', 'Uploads open soon'],
+  ['download', 'Download and open it', 'Every build comes with a file. A world opens in your own Minecraft. A schematic is pasted in with a free tool such as WorldEdit.', ''],
 ] as const;
 
 const TAGLINE = BRAND.tagline.split(' ');
@@ -19,6 +22,7 @@ const north = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) /
 const onMap = (p: Project) => ({ left: `${(p.lng + 180) / 3.6}%`, top: `${(100 * (north(76) - north(p.lat))) / (north(76) - north(-56))}%` });
 
 export default function Home({ projects }: { projects: Project[] }) {
+  const { open } = useMe();
   // Real builds take over the front row as soon as there are four of them.
   const real = projects.filter((p) => p.likes !== undefined).sort((a, b) => b.likes! - a.likes!).slice(0, 6);
   const featured = real.length >= 4 ? real : projects.filter((p) => p.credit);
@@ -29,24 +33,30 @@ export default function Home({ projects }: { projects: Project[] }) {
         <div className="grid-lines" aria-hidden="true" />
         <div className="wrap">
           <div className="hero-text">
-            <Eyebrow>{BRAND.second}</Eyebrow>
+            <div className="top-line"><Eyebrow>{BRAND.second}</Eyebrow><a className="beta" {...link('about')}>Early beta</a></div>
             <h1 className="big-wordmark" aria-label={BRAND.name}>{BRAND.dark} <span>{BRAND.green}</span></h1>
             <p className="sub">{TAGLINE.slice(0, -1).join(' ')} <em>{TAGLINE.at(-1)}.</em></p>
-            <p className="lede">The open map of real places built in Minecraft, by anyone and anywhere. See who built a place, download its world and walk in, or claim a spot that nobody has built yet.</p>
+            <p className="lede">Search a real place. See who built it in Minecraft, or that it is still open.</p>
+            <PlaceSearch compact placeholder="Central Park, your school…" />
             <div className="actions">
               <a className="btn dark" {...link('projects')}>Explore projects <Icon name="arrow" /></a>
-              <a className="btn light" {...link('upload')}><Icon name="upload" /> Upload your place</a>
+              {open ? <a className="btn light" {...link('upload')}><Icon name="upload" /> Upload your place</a> : <a className="btn light" {...link('upload')}><Icon name="upload" /> Preview uploading</a>}
             </div>
             <ul className="stats">
-              <li><b>{projects.length}</b> builds</li><li><b>{countries}</b> countries</li><li className="open"><Icon name="spark" size={16} /> All free to download</li>
+              <li><b>{projects.length}</b> builds</li><li><b>{countries}</b> countries</li><li className="open"><Icon name="spark" size={16} /> {open ? 'Open for uploads' : 'Uploads open soon'}</li>
             </ul>
+            <p className="fan">{FAN}</p>
           </div>
           <div className="hero-art">
             <span className="sun" aria-hidden="true" />
             <span className="ground-shadow" aria-hidden="true" />
-            <img src={artUrl('campus-1440.webp')} srcSet={`${artUrl('campus-720.webp')} 720w, ${artUrl('campus-1440.webp')} 1440w`} sizes="(max-width: 560px) 440px, 600px" width="1440" height="1120" className="island" fetchPriority="high" alt="Shenzhen Middle School built in Minecraft, seen from above: a running track, a tower, school buildings and trees" />
+            <picture>
+              <source media="(max-width: 940px)" srcSet={artUrl('campus-phone.webp')} width="1170" height="1000" />
+              <img src={artUrl('campus-1440.webp')} srcSet={`${artUrl('campus-720.webp')} 720w, ${artUrl('campus-1440.webp')} 1440w`} sizes="600px" width="1440" height="1120" className="island" fetchPriority="high" alt="Shenzhen Middle School built in Minecraft, seen from above: a running track, a tower, school buildings and trees" />
+            </picture>
             <span className="pill top"><Icon name="pin" size={15} /> Pinned on the world map</span>
             <a className="pill bottom" {...link(`project/${CAMPUS.id}`)}><i /> <b>Shenzhen, China</b> <span>· Minecraft build</span></a>
+            <p className="source">The real Minecraft world, pictured from above by the <a {...link(`builder/${encodeURIComponent(CAMPUS.builder)}`)}>FORMS team</a>, {CAMPUS.credit!.licence}</p>
           </div>
         </div>
       </section>
@@ -55,7 +65,7 @@ export default function Home({ projects }: { projects: Project[] }) {
         <Eyebrow>Featured projects</Eyebrow>
         <h2>Places into <em>Worlds.</em></h2>
         <div className="head-row">
-          <p className="lede">Screenshots from inside the game, with the world to download. Tap a card to step inside.</p>
+          <p className="lede">The first {projects.filter((p) => p.credit).length} builds of an early beta. All have pictures from inside the game and a file to download.</p>
           <a className="btn light" {...link('projects')}>View all projects <Icon name="arrow" /></a>
         </div>
         <Carousel projects={featured} />
@@ -68,10 +78,10 @@ export default function Home({ projects }: { projects: Project[] }) {
         <div className="purpose-card">
           <Eyebrow>For builders</Eyebrow>
           <h2>Building with <em>Purpose.</em></h2>
-          <p>Any builder, any real place, any scale. <b>{BRAND.name}</b> gives your build a home: its real spot on the map, its story, and your name on it.</p>
-          <a className="text-link" {...link('join')}>Become a builder <Icon name="arrow" size={16} /></a>
+          <p>Any builder, any real place, any scale. <b>{BRAND.name}</b> will give your build a home: its place on the map, its story, and your name on it.{!open && ' Uploads open soon.'}</p>
+          {open ? <a className="text-link" {...link('join')}>Become a builder <Icon name="arrow" size={16} /></a> : <a className="text-link" {...link('rules')}>See how uploading will work <Icon name="arrow" size={16} /></a>}
         </div>
-        <ul className="kinds">{KINDS.map(([label, icon]) => <li key={label}><i><Icon name={icon} size={18} /></i>{label}</li>)}</ul>
+        <ul className="kinds">{KINDS.map(([label, icon, tag]) => <li key={label}><a {...link(`projects?kind=${tag}`)}><i><Icon name={icon} size={18} /></i>{label} <small>{projects.filter((p) => p.tag === tag).length}</small></a></li>)}</ul>
       </section>
 
       <section className="wrap how" id="how">
@@ -90,10 +100,10 @@ export default function Home({ projects }: { projects: Project[] }) {
           <a className="map-card" {...link('map')}>
             <span className="flat" aria-hidden="true"><img src={artUrl('world.svg')} alt="" loading="lazy" />{projects.map((p) => <i key={p.id} style={onMap(p)} />)}</span>
             <span className="play"><Icon name="map" size={24} /></span>
-            <span className="cap"><b>Open the world map</b><span>{projects.length} places</span></span>
+            <span className="cap"><b>Open the world map</b><span>{projects.length} builds so far</span></span>
           </a>
         </div>
-        <ol className="steps">{STEPS.map(([icon, title, text]) => <li key={title}><Icon name={icon} size={24} /><h3>{title}</h3><p>{text}</p></li>)}</ol>
+        <ol className="steps">{STEPS.map(([icon, title, text, soon]) => <li key={title}><Icon name={icon} size={24} /><h3>{title}</h3>{soon && <Soon>{soon}</Soon>}<p>{text}</p></li>)}</ol>
       </section>
     </>
   );

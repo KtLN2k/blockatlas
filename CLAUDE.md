@@ -28,10 +28,13 @@ those would break links or need a move. Do not buy a domain.
   text uses light colours only: no dark masks and no low-opacity dark layers, because some
   browsers draw those as solid blocks. `tests/e2e/colours.spec.ts` checks the painted pixels.
 - Hero: a real Minecraft build floats on the page with a slow hover and a soft
-  shadow. Never a box or card behind it.
+  shadow. Never a box or card behind it. On phones and tablets it is one solid picture
+  (`campus-phone.webp`): nothing see-through may lie behind or over text there.
+- Phones have a header of one row with a menu, and search and first button on the first screen.
 - Motion (`src/lib/motion.ts`): featured cards take turns, parts rise into view, the hero
   leans a little after the mouse. Move only transform, translate and opacity. Nothing is
-  hidden before the first scroll. Honour prefers-reduced-motion, and keep the pause button.
+  hidden before the first scroll. Words never fade in, cards rise once per visit, and the
+  pause button stops everything that moves. Honour prefers-reduced-motion.
 - Five main pages: Home, Projects, Map, Upload, Join.
 - Mobile first, no sideways scrolling at 320 px.
 
@@ -66,6 +69,19 @@ No automatic check can tell that a picture comes from the game; a person decides
 Drafts are the only state that accepts files, and the insert itself checks it: nothing
 may reach a project after a person has reviewed it. Moderators never decide on their own work.
 Never say a place is unbuilt when the lookup failed.
+
+## Early beta: say only what is true
+Accounts are closed until Ben adds the Google keys. `useMe().open` decides the words: every
+button and text about uploading, joining, claiming or commenting needs an honest version for
+"closed" (`Soon` marks a single line). `first-visit.spec.ts` checks all pages.
+Each download says World or Schematic, version, size, what it needs, licence and source before
+the click (`src/lib/file.ts`). The hero picture is a view of the world from above, not a
+screenshot from inside the game; its label says so.
+Private homes and schools are pinned to their area only (two decimals), also in our own data.
+
+## Maps
+One finger scrolls the page, two move the map. The place in the address stays in the middle
+with a pin, and its coordinates stand below as text. Without a focus the whole world is shown.
 
 ## Open to everyone, but controlled
 Browsing, searching and downloading never need an account. Uploading, commenting, liking

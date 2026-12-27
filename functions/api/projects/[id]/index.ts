@@ -1,5 +1,5 @@
 import { deleteFiles } from '../../../../server/files';
-import { checkSpot } from '../../../../server/geocode';
+import { checkSpot, toArea } from '../../../../server/geocode';
 import { fail, json, readJson, type Api } from '../../../../server/http';
 import { checkProject, deleteProject, findProject } from '../../../../server/projects';
 import { useLimit } from '../../../../server/ratelimit';
@@ -20,6 +20,7 @@ export const onRequestPut: Api = async ({ request, env, data, params }) => {
   if (await useLimit(env.DB, { name: 'edit', max: 40, windowSec: 86_400 }, data.user.id)) return fail('That is a lot of changes for one day. Please continue tomorrow.', 429);
   const spot = await checkSpot(env, p);
   if ('error' in spot) return fail(spot.error, 400);
+  if (p.area || spot.area) Object.assign(p, toArea(p));
   // A fresh date, because drafts that lie around for two days are cleared.
   const row = await env.DB.prepare(`UPDATE projects SET status = 'draft', created_at = datetime('now'), title = ?3, place = ?4, country = ?5, lat = ?6, lng = ?7, osm = ?8, tag = ?9, game = ?10, scale = ?11, story = ?12, flags = ?13
     WHERE id = ?1 AND user_id = ?2 AND status IN ('draft', 'rejected') RETURNING id`).bind(id, data.user.id, p.title, p.place, spot.country, p.lat, p.lng, p.osm, p.tag, p.game, p.scale, p.story, JSON.stringify(spot.flags)).first();
