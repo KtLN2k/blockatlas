@@ -5,6 +5,8 @@ import { expect, test } from '@playwright/test';
 test('from the home page to an open place, and on to building it', async ({ page }) => {
   await page.route('https://tile.openstreetmap.org/**', (r) => r.abort());
   // As on the live site until sign-in is switched on: claiming starts a draft in this browser.
+  // Other tests publish places at the same time; this visitor sees the site as it opened.
+  await page.route('**/api/projects**', (r) => r.fulfill({ json: { projects: [] } }));
   await page.route('**/api/me', (r) => r.fulfill({ json: { user: null, signIn: false, uploads: true, maxWorldMb: 20 } }));
   await page.goto('/');
   const menu = page.getByRole('navigation', { name: 'Main' });

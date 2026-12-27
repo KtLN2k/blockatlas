@@ -71,10 +71,12 @@ test('upload, review, publish, download, report and remove', async ({ page, brow
   await expect(like).toHaveAttribute('aria-pressed', 'true');
   await desk.reload();
   await expect(like).toHaveAttribute('aria-label', `Like ${title}, 1 so far`);
-  const picture = await visitor.request.get(shown.images[0]);
+  /** The test helper can lock the local database file for a moment. */
+  const steady = async (url: string) => { let r = await visitor.request.get(url); for (let i = 0; i < 2 && r.status() >= 500; i++) { await new Promise((ok) => setTimeout(ok, 400)); r = await visitor.request.get(url); } return r; };
+  const picture = await steady(shown.images[0]);
   expect(picture.headers()['content-type']).toBe('image/jpeg');
   expect((await picture.body()).includes('SECRET')).toBe(false);
-  const file = await visitor.request.get(shown.world.url);
+  const file = await steady(shown.world.url);
   expect(file.headers()['content-disposition']).toBe('attachment; filename="park.zip"');
   expect(file.headers()['content-type']).toBe('application/octet-stream');
   expect([...(await file.body()).subarray(0, 2)]).toEqual([0x50, 0x4b]);
