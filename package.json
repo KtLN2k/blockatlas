@@ -1,7 +1,7 @@
 {
-  "name": "voxely",
+  "name": "blockatlas",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,6 +10,7 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
+    "brand": "node tools/brand.mjs",
     "db:local": "wrangler d1 migrations apply DB --local"
   },
   "dependencies": {

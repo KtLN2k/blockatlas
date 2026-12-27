@@ -1,4 +1,5 @@
-import { deleteFiles, maxWorld, putFile, readLimited, safeFileName, worldProblem } from '../../../../server/files';
+import { deleteFiles, maxWorld, putFile, readLimited, safeFileName } from '../../../../server/files';
+import { worldProblem } from '../../../../src/lib/worldfile';
 import { fail, json, type Api } from '../../../../server/http';
 import { useLimit } from '../../../../server/ratelimit';
 
@@ -12,7 +13,7 @@ export const onRequestPut: Api = async ({ request, env, data, params }) => {
   const bytes = await readLimited(request, max);
   if (!bytes) return fail(`World files can be up to ${max / 1024 / 1024} MB.`, 413);
   const name = safeFileName(new URL(request.url).searchParams.get('name') ?? '');
-  const problem = worldProblem(name, bytes);
+  const problem = await worldProblem(name, bytes);
   if (problem) return fail(problem, 415);
   const worldId = crypto.randomUUID();
   await putFile(env, `world/${worldId}`, bytes);

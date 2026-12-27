@@ -5,7 +5,7 @@ test('every page opens without an error, with a real map', async ({ page }) => {
   const problems: string[] = [];
   page.on('pageerror', (e) => problems.push(e.message));
   page.on('response', (r) => { if (r.status() >= 500) problems.push(`${r.status()} ${r.url()}`); });
-  for (const path of ['/', '/projects', '/map', '/upload', '/join', '/project/jaffa', '/builder/Voxely', '/privacy', '/terms', '/copyright']) {
+  for (const path of ['/', '/projects', '/map', '/upload', '/join', '/project/shenzhen-middle-school', '/builder/FORMS%20team', '/privacy', '/terms', '/copyright', '/credits', '/about']) {
     const res = await page.goto(path);
     expect(res!.status(), path).toBe(200);
     await expect(page.locator('main h1'), path).toBeVisible();
@@ -40,7 +40,20 @@ test('the doors that must be closed are closed', async ({ request, baseURL }) =>
 });
 
 test('the old address forwards here', async ({ page, baseURL }) => {
-  await page.goto('https://ktln2k.github.io/blockatlas/#/project/jaffa');
-  await expect(page).toHaveURL(`${new URL(baseURL!).origin}/project/jaffa`);
-  await expect(page.getByRole('heading', { level: 1, name: 'Jaffa Old Port' })).toBeVisible();
+  await page.goto('https://ktln2k.github.io/blockatlas/#/project/shenzhen-middle-school');
+  await expect(page).toHaveURL(`${new URL(baseURL!).origin}/project/shenzhen-middle-school`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Shenzhen Middle School' })).toBeVisible();
+});
+
+test('every build is a real one: pictures load and the download is there', async ({ page, request }) => {
+  await page.goto('/projects');
+  const cards = page.locator('.card:not(.ghost)');
+  await expect(cards.first()).toBeVisible();
+  for (const card of await cards.all()) {
+    await card.scrollIntoViewIfNeeded();
+    await expect.poll(() => card.locator('img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(300);
+    const file = await request.head((await card.locator('a.has-world').getAttribute('href'))!);
+    expect(file.status()).toBe(200);
+  }
+  await expect(page.getByText('NOT AN OFFICIAL MINECRAFT SERVICE.')).toBeAttached();
 });

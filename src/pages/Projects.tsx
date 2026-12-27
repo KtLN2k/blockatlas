@@ -17,16 +17,16 @@ export default function Projects({ projects, loading, offline }: { projects: Pro
     <section className="wrap page">
       <Eyebrow>Projects</Eyebrow>
       <h1>Places people <em>built.</em></h1>
-      <p className="lede">Is your place already here? Search any real spot in the world, or browse what others made.</p>
+      <p className="lede">Minecraft builds of real places, open to every builder. Each has screenshots from the game and a world or schematic to download.</p>
       <PlaceSearch />
       <div className="toolbar">
         <div className="chips" role="group" aria-label="Kind of place">{tags.map((t) => <button key={t} type="button" className={`chip${tag === t ? ' on' : ''}`} aria-pressed={tag === t} onClick={() => setTag(t)}>{t}</button>)}</div>
         <div className="tools"><input className="filter" placeholder="Filter by name, country or builder" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Filter projects" /><select className="filter sort" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sort projects"><option value="new">Newest first</option><option value="liked">Most liked</option></select></div>
       </div>
-      {offline && <div className="notice"><p>We could not load the shared projects. These are only the examples.</p><button type="button" className="btn light small" onClick={() => window.location.reload()}>Try again</button></div>}
+      {offline && <div className="notice"><p>We could not load the shared projects. These are only the ones we opened with.</p><button type="button" className="btn light small" onClick={() => window.location.reload()}>Try again</button></div>}
       <h2 className="sr-only">Results</h2>
       <div className="cards" aria-busy={loading}>{loading ? [0, 1, 2].map((i) => <div key={i} className="card ghost" aria-hidden="true"><div className="card-art" /><div className="card-body" /></div>) : shown.map((p) => <ProjectCard key={p.id} p={p} />)}</div>
-      {!loading && !shown.length && <div className="empty"><h2>Nothing matches yet.</h2><p>Try another word, or be the first to build it.</p><a className="btn dark" {...link('upload')}>Upload a build <Icon name="arrow" /></a></div>}
+      {!loading && !shown.length && <div className="empty"><h2>Nobody has uploaded this yet.</h2><p>So it is open. Find the real place on the map and claim it, or upload a build you already have.</p><div className="actions center"><a className="btn dark" {...link('map')}>Find an open place <Icon name="arrow" /></a><a className="btn light" {...link('upload')}>Upload a build</a></div></div>}
     </section>
   );
 }

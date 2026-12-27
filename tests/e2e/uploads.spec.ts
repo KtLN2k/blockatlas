@@ -7,15 +7,16 @@ import { signInAs, sql } from './people';
 const block = (page: Page) => page.route('https://tile.openstreetmap.org/**', (r) => r.abort());
 test.beforeEach(({ page }) => block(page));
 
-async function fillIn(page: Page, title: string, worldPath?: string) {
+async function fillIn(page: Page, title: string, worldPath: string) {
   await page.goto('/upload');
   await page.getByLabel('Which real place is it?').fill('Central Park');
   await page.getByRole('button', { name: /^Central Park/ }).click();
   await page.getByLabel('Project title').fill(title);
-  await page.setInputFiles('input[accept*="image"]', ['tests/unit/with-gps.jpg', 'src/art/windmill-540.webp']);
+  await page.setInputFiles('input[accept*="image"]', ['tests/unit/with-gps.jpg', 'public/builds/beijing-1-1600.webp']);
   await expect(page.getByAltText('Screenshot 2')).toBeVisible();
   await page.getByLabel('Story').fill('Every path and pond, built over one winter.');
-  if (worldPath) await page.setInputFiles('input[accept*=".zip"]', worldPath);
+  await page.setInputFiles('input[accept*=".zip"]', worldPath);
+  await page.getByRole('checkbox').check();
 }
 
 test('upload, review, publish, download, report and remove', async ({ page, browser, baseURL }, info) => {
@@ -91,20 +92,51 @@ test('upload, review, publish, download, report and remove', async ({ page, brow
   await expect(page.locator('.places li', { hasText: title })).toContainText('Removed after a report: copyright.');
 });
 
-test('a refused world file is explained and leaves nothing behind', async ({ page }, info) => {
+test('only real Minecraft files and screenshots get past the form', async ({ page }, info) => {
   await signInAs(page.context());
-  const bad = info.outputPath('bad.zip');
-  writeFileSync(bad, zip(['level.dat', 'virus.exe']));
-  await fillIn(page, 'Bad world', bad);
+  const file = (name: string, data: Uint8Array | string) => { const p = info.outputPath(name); writeFileSync(p, data); return p; };
+  await fillIn(page, 'Bad world', file('bad.zip', zip(['level.dat', 'region/r.0.0.mca', 'virus.exe'])));
+  const problem = page.getByRole('alert');
+  await expect(problem).toContainText('virus.exe');
+  for (const [name, data, words] of [['photos.zip', zip(['a.png']), 'no Minecraft world'], ['luanti.zip', zip(['w/map.sqlite', 'w/world.mt']), 'no Minecraft world'], ['fake.schem', 'not a schematic', 'schematic']] as const) {
+    await page.setInputFiles('input[accept*=".zip"]', file(name, data));
+    await expect(problem, name).toContainText(words);
+  }
+  await page.setInputFiles('input[accept*="image"]', 'public/favicon.png');
+  await expect(problem).toContainText('too small');
   await page.getByRole('button', { name: 'Send for review' }).click();
-  await expect(page.getByRole('alert')).toContainText('virus.exe');
+  await expect(problem).toContainText('Add the world or schematic file');
   expect((await (await page.request.get('/api/me/projects')).json()).projects).toEqual([]);
   await expect(page.getByLabel('Project title')).toHaveValue('Bad world');
 });
 
+test('the server keeps the same rules when the form is skipped', async ({ browser, baseURL }) => {
+  const headers = { origin: baseURL! };
+  const c = await browser.newContext({ baseURL });
+  await signInAs(c, 'moderator');
+  const details = { title: 'Half done', place: 'Prague', country: 'Czechia', lat: 50, lng: 14, tag: 'City', game: 'Minecraft Java', scale: '', story: '', ownBuild: true };
+  for (const wrong of [{ ownBuild: false }, { ownBuild: undefined }, { game: 'Luanti' }, { game: 'Other voxel game' }]) expect((await c.request.post('/api/projects', { headers, data: { ...details, ...wrong } })).status(), JSON.stringify(wrong)).toBe(400);
+  const { id } = await (await c.request.post('/api/projects', { headers, data: details })).json();
+  const submit = () => c.request.post(`/api/projects/${id}/submit`, { headers });
+  const world = (name: string, data: Uint8Array) => c.request.put(`/api/projects/${id}/world?name=${name}`, { headers: { ...headers, 'content-type': 'application/octet-stream' }, data: Buffer.from(data) });
+  sql(`INSERT INTO images VALUES ('${randomUUID()}', '${id}', 640, 480, 9, 1)`);
+  expect((await submit()).status()).toBe(409); // pictures alone are not enough
+  expect((await world('a.zip', zip(['a.png']))).status()).toBe(415);
+  expect((await world('a.zip', zip(['w/map.sqlite', 'w/world.mt']))).status()).toBe(415);
+  // Even a row that was published by mistake stays hidden without its download.
+  sql(`UPDATE projects SET status = 'published', published_at = datetime('now') WHERE id = '${id}'`);
+  const guest = await browser.newContext({ baseURL });
+  expect((await guest.request.get(`/api/projects/${id}`)).status()).toBe(404);
+  sql(`UPDATE projects SET status = 'draft' WHERE id = '${id}'`);
+  expect((await world('a.zip', zip(['w/level.dat', 'w/region/r.0.0.mca']))).status()).toBe(201);
+  expect((await submit()).status()).toBe(200);
+  expect((await guest.request.get(`/api/projects/${id}`)).status()).toBe(200);
+  await c.request.delete(`/api/projects/${id}`, { headers });
+});
+
 test('people cannot touch what is not theirs', async ({ browser, baseURL }) => {
   const headers = { origin: baseURL! };
-  const details = { title: 'Mine', place: 'Prague', country: 'Czechia', lat: 50, lng: 14, tag: 'City', game: 'Luanti', scale: '', story: '' };
+  const details = { title: 'Mine', place: 'Prague', country: 'Czechia', lat: 50, lng: 14, tag: 'City', game: 'Minecraft Java', scale: '', story: '', ownBuild: true };
   const [a, b] = [await browser.newContext({ baseURL }), await browser.newContext({ baseURL })];
   await signInAs(a);
   await signInAs(b);
@@ -136,9 +168,11 @@ test('only the owner can suspend, and a suspended builder disappears', async ({ 
   expect((await (await builder.request.get('/api/me')).json()).user).toBeNull();
 });
 
-test('deleting an account takes its places along', async ({ page, browser, baseURL }) => {
+test('deleting an account takes its places along', async ({ page, browser, baseURL }, info) => {
+  const world = info.outputPath('w.zip');
+  writeFileSync(world, zip(['level.dat', 'region/r.0.0.mca']));
   await signInAs(page.context(), 'moderator');
-  await fillIn(page, 'Short lived');
+  await fillIn(page, 'Short lived', world);
   await page.getByRole('button', { name: 'Send for review' }).click();
   await expect(page.getByRole('heading', { name: 'It’s on the map.' })).toBeVisible();
   const [p] = (await (await page.request.get('/api/me/projects')).json()).projects;
@@ -151,8 +185,8 @@ test('the area search is exact, also across the date line', async ({ browser, ba
   const c = await browser.newContext({ baseURL });
   await signInAs(c, 'moderator');
   const make = async (title: string, lng: number) => {
-    const { id } = await (await c.request.post('/api/projects', { headers, data: { title, place: title, country: 'Fiji', lat: -16.8, lng, tag: 'Nature', game: 'Luanti', scale: '', story: '' } })).json();
-    sql(`INSERT INTO images VALUES ('${randomUUID()}', '${id}', 640, 480, 9, 1)`);
+    const { id } = await (await c.request.post('/api/projects', { headers, data: { title, place: title, country: 'Fiji', lat: -16.8, lng, tag: 'Nature', game: 'Minecraft Bedrock', scale: '', story: '', ownBuild: true } })).json();
+    sql(`INSERT INTO images VALUES ('${randomUUID()}', '${id}', 640, 480, 9, 1); INSERT INTO worlds (project_id, id, name, bytes) VALUES ('${id}', '${randomUUID()}', 'w.zip', 9)`);
     expect((await c.request.post(`/api/projects/${id}/submit`, { headers })).status()).toBe(200);
     return id;
   };

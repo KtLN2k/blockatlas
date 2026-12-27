@@ -20,7 +20,7 @@ export default function MyPlaces() {
       <h2>Your places</h2>
       {error && <p className="error" role="alert">{error}</p>}
       {!list && !error && <p className="hint">One moment…</p>}
-      {list?.length === 0 && <><p>Nothing here yet.</p><a className="btn dark small" {...link('upload')}>Upload your first place <Icon name="arrow" size={16} /></a></>}
+      {list?.length === 0 && <><p>Nothing here yet. Upload a real place you built in Minecraft, or <a {...link('map')}>find one that is still open</a>.</p><a className="btn dark small" {...link('upload')}>Upload your first place <Icon name="arrow" size={16} /></a></>}
       {!!list?.length && (
         <ul className="places">
           {list.map((p) => (

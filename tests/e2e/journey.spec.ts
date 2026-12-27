@@ -1,3 +1,4 @@
+import { BRAND } from '../../src/lib/brand';
 import { expect, test } from '@playwright/test';
 
 // One visitor's way through the site, on a computer and on a phone.
@@ -5,7 +6,7 @@ test('from the home page to an open place, and on to building it', async ({ page
   await page.route('https://tile.openstreetmap.org/**', (r) => r.abort());
   await page.goto('/');
   const menu = page.getByRole('navigation', { name: 'Main' });
-  for (const [name, title] of [['Projects', 'Places people built.'], ['Map', 'One map, many builders.'], ['Upload', 'Share your place.'], ['Join', 'Put your name on a place.'], ['Home', 'Voxely']]) {
+  for (const [name, title] of [['Projects', 'Places people built.'], ['Map', 'One map, many builders.'], ['Upload', 'Share your place.'], ['Join', 'Put your name on a place.'], ['Home', BRAND.name]]) {
     await menu.getByRole('link', { name, exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     await expect(menu.getByRole('link', { name, exact: true })).toHaveAttribute('aria-current', 'page');
@@ -14,7 +15,7 @@ test('from the home page to an open place, and on to building it', async ({ page
   await page.getByLabel('Search a real place').fill('central');
   await page.getByRole('button', { name: /^Central Park/ }).first().click();
   await expect(page.getByRole('heading', { name: 'Nobody has built Central Park yet.' })).toBeVisible();
-  await page.getByRole('button', { name: 'Build this place' }).click();
+  await page.getByRole('button', { name: 'Claim this place' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Build Central Park.' })).toBeVisible();
   await expect(page.getByText('Pinned at 40.7829, -73.9654')).toBeVisible();
   await page.goBack();
@@ -26,7 +27,7 @@ test('from the home page to an open place, and on to building it', async ({ page
 test('buttons are large enough for a finger', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'phones only');
   await page.route('https://tile.openstreetmap.org/**', (r) => r.abort());
-  for (const path of ['/', '/projects', '/upload', '/join', '/project/jaffa']) {
+  for (const path of ['/', '/projects', '/upload', '/join', '/project/shenzhen-middle-school']) {
     await page.goto(path);
     await expect(page.locator('main h1')).toBeVisible();
     const small = await page.evaluate(() => [...document.querySelectorAll('.btn, .chip, .site-header nav a, .round.solid, .like, .dots button')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.height < 36 || r.width < 24); }).map((e) => `${e.className} ${e.textContent?.slice(0, 20)}`));

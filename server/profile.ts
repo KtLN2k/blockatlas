@@ -1,6 +1,7 @@
+import { OWN_NAMES } from '../src/lib/brand';
 import { clean } from './http';
 
-const RESERVED = new Set(['voxely', 'admin', 'administrator', 'moderator', 'mod', 'owner', 'support', 'staff', 'official', 'system', 'minecraft', 'mojang', 'microsoft', 'google']);
+const RESERVED = new Set([...OWN_NAMES.map((n) => n.toLowerCase()), 'admin', 'administrator', 'moderator', 'mod', 'owner', 'support', 'staff', 'official', 'system', 'minecraft', 'mojang', 'microsoft', 'google', 'formsteam', 'mcbuptteam', 'seuminecraftteam', 'eduardgeorgiev']);
 
 /** One key for names that look the same, so nobody can pose as somebody else. */
 export const nameKey = (name: string): string => name.normalize('NFKC').toLowerCase().replace(/[\s._-]+/g, '');

@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
-import { Eyebrow } from '../components/ui';
+import { DISCLAIMER, Eyebrow } from '../components/ui';
+import { seedProjects } from '../data/projects';
 import { BRAND } from '../lib/brand';
+import { useMe } from '../lib/me';
 import { link } from '../lib/router';
 
 const CONTACT = 'https://github.com/KtLN2k/blockatlas/issues';
 const Contact = () => <a href={CONTACT} target="_blank" rel="noreferrer">our public contact page</a>;
-const Page = ({ title, children }: { title: string; children: ReactNode }) => (
-  <article className="wrap page"><Eyebrow>{BRAND.name}</Eyebrow><h1>{title}</h1><div className="prose"><p>Last changed 27 December 2026.</p>{children}</div></article>
+const Page = ({ title, undated, children }: { title: string; undated?: boolean; children: ReactNode }) => (
+  <article className="wrap page"><Eyebrow>{BRAND.name}</Eyebrow><h1>{title}</h1><div className="prose">{!undated && <p>Last changed 27 December 2026.</p>}{children}</div></article>
 );
 
 const Privacy = () => (
@@ -15,7 +17,7 @@ const Privacy = () => (
     <ul>
       <li><b>If you only look around:</b> no account, no tracking cookies and no advertising.</li>
       <li><b>If you sign in:</b> the number Google gives us for your account, and the builder name, text, town and colour you choose. We compare your email address once when you sign in, to recognise the site’s owner, and do not store it.</li>
-      <li><b>If you upload:</b> your project, pictures and world file. We remove hidden details such as camera data and GPS position from pictures.</li>
+      <li><b>If you upload:</b> your project, screenshots and world or schematic file. We remove hidden details such as camera data and GPS position from pictures.</li>
       <li><b>If you report a project:</b> what you write and any contact details you add. Only our reviewers see them.</li>
     </ul>
     <h2>Cookies and browser storage</h2>
@@ -38,24 +40,25 @@ const Privacy = () => (
 
 const Terms = () => (
   <Page title="Terms">
-    <p>{BRAND.name} is a free community showcase. By making an account or uploading, you agree to this page.</p>
+    <p>{BRAND.name} is a free and open platform for Minecraft builds of real places. It is not a server and not a game. By making an account or uploading, you agree to this page.</p>
     <h2>Who can join</h2>
     <p>You must be at least 13, or older where your country requires it for giving consent online. If you are not yet an adult, ask a parent or guardian first.</p>
     <h2>What you upload stays yours</h2>
     <p>You keep all rights to your builds, pictures and words. You let us store them, show them and offer your world file for download on {BRAND.name}, until you take them down.</p>
     <h2>Please upload only</h2>
     <ul>
-      <li>builds you made, or have permission to share</li>
-      <li>your own screenshots, without personal details of other people</li>
-      <li>world files without harmful software</li>
+      <li>real places built in Minecraft, by you or with permission to share them</li>
+      <li>screenshots taken inside the game, without personal details of other people. No renders, drawings or generated pictures</li>
+      <li>the world or schematic of that same build, so others can use it in Minecraft, without harmful software</li>
     </ul>
     <p>Hateful, sexual, violent or illegal content, harassment and spam are not allowed. We review uploads and may decline or remove them, and may suspend accounts that break these rules.</p>
     <h2>Downloads</h2>
     <p>World files come from other people. We check them, but cannot promise that every file is safe or works in your game. Keep a copy of your own worlds before you add anything.</p>
     <h2>No promises</h2>
     <p>The service is offered as it is and may change or stop. The map shows where a build belongs in the real world. Do not use it for navigation.</p>
-    <h2>Independence</h2>
-    <p>{BRAND.name} is not affiliated with or approved by Mojang, Microsoft or any other game company. Game names say only where a build was made.</p>
+    <h2>Minecraft</h2>
+    <p><b>{DISCLAIMER}</b></p>
+    <p>Minecraft belongs to Mojang and Microsoft. {BRAND.name} uses the name only to say which game a build was made in and works with. The site uses none of the game’s logos or official artwork. You need your own copy of the game to open a download.</p>
   </Page>
 );
 
@@ -76,12 +79,60 @@ const Copyright = () => (
     <p>If the report holds up, we remove the project with its pictures and world file, and its builder sees why. Builders who do this repeatedly lose their account.</p>
     <h2>If your work was removed by mistake</h2>
     <p>Write to us through <Contact /> and say which project it was, and why you may use the work. It is public, so leave out private details.</p>
-    <h2>Our own artwork</h2>
-    <p>The island, the example scenes, the characters and the {BRAND.name} name belong to {BRAND.name}. You may use screenshots of the site to talk about it.</p>
+    <h2>Builds we added ourselves</h2>
+    <p>{BRAND.name} opened with a few Minecraft builds that their builders had published under open licences. The <a {...link('credits')}>credits</a> name them. If one is yours and you want it changed or taken down, tell us and we will do it.</p>
   </Page>
 );
 
-const PAGES = { privacy: Privacy, terms: Terms, copyright: Copyright };
+const Credits = () => (
+  <Page title="Credits">
+    <p>Every build picture on {BRAND.name} shows a real Minecraft build that you can download here. These builds were published by their builders under open licences, and we added them so there is something to visit from the first day.</p>
+    {seedProjects.map(({ id, title, credit }) => credit && (
+      <section key={id}>
+        <h2><a {...link(`project/${id}`)}>{title}</a></h2>
+        <p>By {credit.people}. <a href={credit.licenceFile}>{credit.licence}</a>. <a href={credit.source} target="_blank" rel="noreferrer">Original files</a>.</p>
+        <p>{credit.changes}</p>
+      </section>
+    ))}
+    <h2>The home page</h2>
+    <p>The floating campus is the FORMS team’s own render of their Minecraft world, with the plain background removed. All other build pictures are screenshots from inside the game.</p>
+    <h2>Maps</h2>
+    <p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>. The coastlines on the globe and the small world map come from Natural Earth, which is in the public domain.</p>
+    <h2>Minecraft</h2>
+    <p><b>{DISCLAIMER}</b></p>
+  </Page>
+);
+
+const FAQ: [string, ReactNode][] = [
+  [`Is ${BRAND.name} a Minecraft server or a game?`, 'Neither. There is nothing to join or install. You build in your own Minecraft and share the result here, and visitors open your download in theirs.'],
+  ['Who can upload?', 'Anyone who built a real place in Minecraft, from one house to a whole city, at any scale, in Java or Bedrock. We look at every upload before it appears.'],
+  ['What does an upload need?', 'At least one screenshot taken inside the game, and the world or a schematic to download. No renders, drawings or generated pictures.'],
+  ['What does claiming a place do?', 'It starts your upload with the place filled in. It does not reserve the spot, and a place can have more than one build.'],
+  ['How is this different from BuildTheEarth?', <>BuildTheEarth is one shared project that builds the whole planet at 1:1, with regional teams and their own servers. {BRAND.name} is not a building project. It is an open place to publish and find builds by anyone, made anywhere. If you build with a team, ask the team before you share its work. The two are not connected.</>],
+  ['What does it cost?', 'Nothing. Browsing and downloading need no account. You do need your own copy of Minecraft to open a build.'],
+  ['Who owns a build?', <>Its builder, always. The <a {...link('terms')}>terms</a> say what you allow us to do, and the <a {...link('credits')}>credits</a> name the builders behind the first builds.</>],
+  ['Is this an official Minecraft site?', <b>{DISCLAIMER}</b>],
+];
+const About = () => {
+  const { me, open } = useMe();
+  return (
+  <Page title="About" undated>
+    <p className="slogan">{BRAND.slogan}</p>
+    <p>All over the world, people rebuild real places inside Minecraft: their school, their street, a whole city centre. Most of that work is hard to find. {BRAND.name} is an open platform that puts it on one map.</p>
+    <ul>
+      <li><b>Discover.</b> Search a real place and see who built it, with screenshots from the game.</li>
+      <li><b>Download.</b> Every build comes with its world or schematic, so you can walk through it yourself.</li>
+      <li><b>Claim.</b> If nobody has uploaded a place yet, it is open, and it can be yours.</li>
+    </ul>
+    <div className="actions"><a className="btn dark" {...link('projects')}>Explore projects</a><a className="btn light" {...link('upload')}>Upload your place</a></div>
+    <h2 id="faq">Questions</h2>
+    {me !== undefined && !open && <p className="notice">Uploading for everyone opens soon, together with sign-in. Until then you can prepare a draft in your own browser.</p>}
+    {FAQ.map(([q, a]) => <section key={q}><h3>{q}</h3><p>{a}</p></section>)}
+  </Page>
+  );
+};
+
+const PAGES = { about: About, credits: Credits, privacy: Privacy, terms: Terms, copyright: Copyright };
 export default function Legal({ page }: { page: keyof typeof PAGES }) {
   const Shown = PAGES[page];
   return <Shown />;

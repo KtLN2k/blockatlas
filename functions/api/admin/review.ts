@@ -1,6 +1,6 @@
 import { clean, fail, json, readJson, type Api } from '../../../server/http';
 import { deleteFiles } from '../../../server/files';
-import { fileKeys } from '../../../server/projects';
+import { COMPLETE, fileKeys } from '../../../server/projects';
 
 /** One review decision. Every decision is written to the log. */
 export const onRequestPost: Api = async ({ request, env, data }) => {
@@ -12,7 +12,7 @@ export const onRequestPost: Api = async ({ request, env, data }) => {
   const done = (changed: number) => (changed ? json({ ok: true }) : fail('This was already handled.', 409));
   switch (body?.action) {
     case 'publish': {
-      const [r] = await db.batch([db.prepare("UPDATE projects SET status = 'published', note = '', published_at = datetime('now') WHERE id = ? AND status = 'pending'").bind(id), log(id)]);
+      const [r] = await db.batch([db.prepare(`UPDATE projects SET status = 'published', note = '', published_at = datetime('now') WHERE id = ? AND status = 'pending' AND ${COMPLETE}`).bind(id), log(id)]);
       return done(r.meta.changes);
     }
     case 'reject': {

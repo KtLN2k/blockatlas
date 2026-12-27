@@ -1,7 +1,7 @@
 // "Sign in with Google": authorization code flow with PKCE, state and nonce.
 import { randomToken, readCookie, sha256Url } from './session';
 
-const FLOW = '__Secure-voxely-signin';
+const FLOW = '__Secure-signin';
 type Flow = { state: string; verifier: string; nonce: string; back: string };
 export type GoogleAccount = { sub: string; email: string | null };
 

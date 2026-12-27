@@ -13,7 +13,7 @@ afterAll(async () => { await a.close(); await b.close(); await store.dispose(); 
 it('a backup restores into an empty database, word for word', async () => {
   const run = (sql: string, ...v: unknown[]) => a.db.prepare(sql).bind(...v).run();
   await run("INSERT INTO users (id, google_sub, name, name_key, bio) VALUES ('u1', 'g1', 'בן', 'בן', ?)", "It's; DROP TABLE users;--\nsecond line");
-  await run("INSERT INTO projects (id, user_id, title, place, country, lat, lng, tag, game, status) VALUES ('p1', 'u1', 'O''Brien', 'x', 'y', -1.5, 2.25, 'City', 'Luanti', 'published')");
+  await run("INSERT INTO projects (id, user_id, title, place, country, lat, lng, tag, game, status) VALUES ('p1', 'u1', 'O''Brien', 'x', 'y', -1.5, 2.25, 'City', 'Minecraft Java', 'published')");
   await run("INSERT INTO sessions VALUES ('secret-hash', 'u1', 1, 2)");
   for (let i = 0; i < 25; i++) await a.db.batch(Array.from({ length: 50 }, (_, k) => a.db.prepare('INSERT INTO page_counts VALUES (?, ?, 1)').bind(`d${i}`, `p${k}`)));
   const made = await backup(a.db, store.env.FILES_KV, new Date('2026-12-27T01:17:00Z'));
@@ -28,8 +28,8 @@ it('a backup restores into an empty database, word for word', async () => {
 it('the nightly tidy removes only what has expired', async () => {
   await a.db.batch([
     a.db.prepare("INSERT INTO sessions VALUES ('live', 'u1', 1, ?)").bind(Date.now() + 1e6),
-    a.db.prepare("INSERT INTO projects (id, user_id, title, place, country, lat, lng, tag, game, created_at) VALUES ('old', 'u1', 't', 'x', 'y', 1, 1, 'City', 'Luanti', datetime('now', '-3 days'))"),
-    a.db.prepare("INSERT INTO projects (id, user_id, title, place, country, lat, lng, tag, game) VALUES ('new', 'u1', 't', 'x', 'y', 1, 1, 'City', 'Luanti')"),
+    a.db.prepare("INSERT INTO projects (id, user_id, title, place, country, lat, lng, tag, game, created_at) VALUES ('old', 'u1', 't', 'x', 'y', 1, 1, 'City', 'Minecraft Java', datetime('now', '-3 days'))"),
+    a.db.prepare("INSERT INTO projects (id, user_id, title, place, country, lat, lng, tag, game) VALUES ('new', 'u1', 't', 'x', 'y', 1, 1, 'City', 'Minecraft Java')"),
     a.db.prepare("INSERT INTO images VALUES ('i1', 'old', 1, 1, 1, 1)"),
   ]);
   await store.env.FILES_KV.put('image/i1', 'x');

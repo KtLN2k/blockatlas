@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { seedProjects as examples, type Project } from '../../src/data/projects';
+import { seedProjects as builds, type Project } from '../../src/data/projects';
 import { isSamePlace, knownPlaces, lookAround, placeFromQuery, placePath, type PlaceResult } from '../../src/lib/geo';
 
-// The examples plus three more places, so the rules are tried on several kinds of name.
-const extra = (id: string, title: string, place: string, lat: number, lng: number): Project => ({ ...examples[0], id, title, place, lat, lng });
-const seedProjects = [...examples, extra('netanya', 'Netanya Promenade at Sunset', 'Netanya', 32.321, 34.853), extra('louise', 'Lake Louise', 'Banff, Alberta', 51.425, -116.177), extra('amsterdam', 'Amsterdam Canal Ring', 'Amsterdam', 52.367, 4.904)];
+// The opening builds plus a few made-up entries, so the rules are tried on several kinds of name.
+const extra = (id: string, title: string, place: string, lat: number, lng: number): Project => ({ ...builds[0], osm: undefined, id, title, place, lat, lng });
+const seedProjects = [...builds, extra('prague', 'Prague Castle Hill', 'Prague', 50.091, 14.401), extra('jaffa', 'Jaffa Old Port', 'Jaffa, Tel Aviv', 32.054, 34.751), extra('netanya', 'Netanya Promenade at Sunset', 'Netanya', 32.321, 34.853), extra('louise', 'Lake Louise', 'Banff, Alberta', 51.425, -116.177), extra('amsterdam', 'Amsterdam Canal Ring', 'Amsterdam', 52.367, 4.904)];
 
 const at = (name: string, lat: number, lng: number, extra: Partial<PlaceResult> = {}): PlaceResult => ({ name, displayName: name, lat, lng, ...extra });
 
@@ -21,6 +21,10 @@ describe('built or open', () => {
     expect(lookAround(at('Netanya', 32.3286, 34.8567), seedProjects).exact.map((p) => p.id)).toEqual(['netanya']);
     expect(lookAround(at('Lake Louise', 51.4254, -116.1773), seedProjects).exact.map((p) => p.id)).toEqual(['louise']);
     expect(lookAround(at('Prague Castle', 50.0911, 14.4016), seedProjects).exact.map((p) => p.id)).toEqual(['prague']);
+  });
+  it('a school is not its whole city', () => {
+    expect(lookAround(at('Shenzhen Middle School', 22.5556, 114.1168), seedProjects).exact.map((p) => p.id)).toEqual(['shenzhen-middle-school']);
+    for (const p of [at('Shenzhen', 22.5445, 114.0545), at('Beijing', 39.9057, 116.3913), at('Sofia', 42.6977, 23.3217)]) expect(lookAround(p, seedProjects).exact, p.name).toEqual([]);
   });
   it('the same name on another continent is another place', () => {
     expect(isSamePlace(at('Amsterdam', 42.9387, -74.1882), seedProjects.find((p) => p.id === 'amsterdam')!)).toBe(false);

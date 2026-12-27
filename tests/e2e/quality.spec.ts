@@ -1,10 +1,11 @@
+import { BRAND } from '../../src/lib/brand';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { signInAs, sql } from './people';
 
 test.beforeEach(async ({ page }) => { await page.route('https://tile.openstreetmap.org/**', (r) => r.abort()); });
 
-const PAGES = ['/', '/projects', '/map', '/upload', '/join', '/project/jaffa', '/builder/Voxely', '/privacy', '/terms', '/copyright', '/place?name=Central+Park&lat=40.78&lng=-73.96', '/nope'];
+const PAGES = ['/', '/projects', '/map', '/upload', '/join', '/project/shenzhen-middle-school', '/builder/FORMS%20team', '/privacy', '/terms', '/copyright', '/credits', '/about', '/place?name=Central+Park&lat=40.78&lng=-73.96', '/nope'];
 for (const [size, width] of [['desktop', 1280], ['phone', 390]] as const) {
   test(`every page passes the accessibility check on a ${size}`, async ({ page }) => {
     test.setTimeout(90_000);
@@ -43,14 +44,15 @@ test('the site works with the keyboard alone', async ({ page }) => {
 
 test('shared links carry the right title, words and status', async ({ request }) => {
   const read = async (path: string) => { const r = await request.get(path); return { status: r.status(), html: await r.text() }; };
-  const jaffa = await read('/project/jaffa');
-  expect(jaffa.status).toBe(200);
-  expect(jaffa.html).toContain('<title>Jaffa Old Port · Voxely</title>');
-  expect(jaffa.html).toMatch(/og:title" content="Jaffa Old Port · Voxely"/);
+  const school = await read('/project/shenzhen-middle-school');
+  expect(school.status).toBe(200);
+  expect(school.html).toContain(`<title>Shenzhen Middle School · ${BRAND.name}</title>`);
+  expect(school.html).toMatch(new RegExp(`og:title" content="Shenzhen Middle School · ${BRAND.name}"`));
+  expect(school.html).toContain('/builds/shenzhen-middle-school.jpg');
   const none = await read('/project/not-there');
   expect(none.status).toBe(404);
   expect(none.html).toContain('noindex');
-  expect((await read('/sitemap.xml')).html).toContain('/project/jaffa</loc>');
+  expect((await read('/sitemap.xml')).html).toContain('/project/shenzhen-middle-school</loc>');
   expect((await read('/robots.txt')).html).toContain('Sitemap:');
 });
 
@@ -76,7 +78,7 @@ test('when the shared list fails, the page says it is incomplete', async ({ page
   await page.route('**/api/projects', (r) => r.fulfill({ status: 500, json: { error: 'x' } }));
   await page.goto('/projects');
   await expect(page.getByText('We could not load the shared projects.')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Open Jaffa Old Port' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open Shenzhen Middle School' })).toBeVisible();
 });
 
 test('the daily jobs can be started from outside, once', async ({ request }) => {

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Art, Avatar, Eyebrow, Icon } from '../components/ui';
+import { Avatar, Eyebrow, Icon, Shot } from '../components/ui';
+import { seedProjects } from '../data/projects';
 import { SignInButton } from '../components/SignIn';
 import { api, messageOf, type Me } from '../lib/api';
 import { useMe } from '../lib/me';
@@ -92,7 +93,7 @@ export default function JoinPage({ profile, count, onSave, children }: { profile
         {me === null && !open && <ProfileForm start={local} isNew={!profile} note="For now your profile stays in this browser. Shared accounts open with Google sign-in."
           onSave={async ({ terms: _, ...f }) => { const p = { ...f, name: f.name.trim(), since: profile?.since ?? String(new Date().getFullYear()) }; onSave(p); return <>Saved in this browser. {count ? <a {...link(`builder/${encodeURIComponent(p.name)}`)}>See my page</a> : <a {...link('upload')}>Upload your first place</a>}</>; }} />}
       </div>
-      <Art name="maker" small={700} large={1400} sizes="(max-width: 900px) 94vw, 480px" className="side-art" alt="" />
+      <Shot src={seedProjects[1].images![0]} sizes="(max-width: 940px) 1px, 480px" className="side-art" alt="" />
     </section>
   );
 }
