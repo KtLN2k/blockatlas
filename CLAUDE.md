@@ -30,7 +30,10 @@ those would break links or need a move. Do not buy a domain.
 - Hero: a real Minecraft build floats on the page with a slow hover and a soft
   shadow. Never a box or card behind it. On phones and tablets it is one solid picture
   (`campus-phone.webp`): nothing see-through may lie behind or over text there.
-- Phones have a header of one row with a menu, and search and first button on the first screen.
+- The hero is calm: name, tagline, one sentence, one soft pill "Find a real place…", two quiet
+  lines. No search field, no buttons, no chips there. Search, examples and filters live on
+  `/projects` (`?find=1` puts the cursor in the field).
+- Phones have a header of one row with a menu, and the pill on the first screen.
 - Motion (`src/lib/motion.ts`): featured cards take turns, parts rise into view, the hero
   leans a little after the mouse. Move only transform, translate and opacity. Nothing is
   hidden before the first scroll. Words never fade in, cards rise once per visit, and the

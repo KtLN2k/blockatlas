@@ -33,16 +33,14 @@ test('1: nothing promises uploads or accounts while they are closed', async ({ p
   await expect(page.getByText('Nothing is sent or published yet.')).toBeVisible();
 });
 
-test('2: on a phone the header is one row, and the first action is on the first screen', async ({ page }) => {
+test('2: on a phone the header is one row, and the way in is on the first screen', async ({ page }) => {
   for (const [width, height] of [[320, 568], [390, 664]]) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
     expect((await page.locator('.site-header').boundingBox())!.height).toBeLessThanOrEqual(64);
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
-    for (const what of [page.getByLabel('Search a real place'), page.getByRole('link', { name: 'Explore projects' })]) {
-      const b = (await what.boundingBox())!;
-      expect(b.y + b.height, `at ${width}`).toBeLessThanOrEqual(height);
-    }
+    const b = (await page.getByRole('link', { name: 'Find a real place…' }).boundingBox())!;
+    expect(b.y + b.height, `at ${width}`).toBeLessThanOrEqual(height * 0.75);
   }
   const menu = page.getByRole('button', { name: 'Menu' });
   await menu.click();
@@ -189,31 +187,51 @@ test('6: every download says what it is and what it takes before the click', asy
   await expect(page.getByRole('link', { name: 'Report it on the public page' })).toHaveAttribute('href', /issues\/new\?title=Report%3A\+School/);
 });
 
-test('7: the hero has the search, with examples', async ({ page }) => {
+test('7: the hero is calm: one way in, and one tap leads to the search with its examples', async ({ page, isMobile }) => {
   await page.goto('/');
   const hero = page.locator('.hero');
-  await hero.getByRole('button', { name: 'Your school' }).click();
-  await expect(hero.getByLabel('Search a real place')).toBeFocused();
-  await expect(hero.getByLabel('Search a real place')).toHaveAttribute('placeholder', 'Name of your school and town');
-  await expect(hero.getByRole('button', { name: 'Eiffel Tower' })).toBeVisible();
-  await hero.getByRole('button', { name: 'Central Park' }).click();
+  await expect(hero.locator('input, button, .btn, .chip')).toHaveCount(0);
+  await expect(hero.locator('.hero-text a')).toHaveText(['Early beta', 'Find a real place…']);
+  const pill = hero.getByRole('link', { name: 'Find a real place…' });
+  expect((await pill.boundingBox())!.width).toBeLessThan(320);
+  if (isMobile) await pill.tap(); else await pill.click();
+  await expect(page).toHaveURL('/projects?find=1');
+  const field = page.getByLabel('Search the builds, or any real place');
+  await expect(field).toBeFocused();
+  await expect(field).toBeInViewport();
+  // Ready at once: nothing has to be tapped again before typing.
+  await page.keyboard.type('sofia');
+  await expect(page.locator('.card')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Your school' }).click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('');
+  await expect(field).toHaveAttribute('placeholder', 'Name of your school and town');
+  await expect(page.getByRole('button', { name: 'Eiffel Tower' })).toBeVisible();
+  await page.getByRole('button', { name: 'Central Park' }).click();
   await expect(page.getByRole('heading', { name: 'Nobody has built Central Park here yet.' })).toBeVisible();
+  await page.goBack();
+  await page.goBack();
+  await expect(pill).toBeVisible();
 });
 
-test('8: one search on the projects page, with a clear way out and an honest empty state', async ({ page }) => {
+test('8: the search page tells searching the world from filtering the builds', async ({ page }) => {
   await page.route('**/api/geocode?**', (r) => r.fulfill({ json: { results: [{ name: 'Atlantis Bahamas', displayName: 'Atlantis, Nassau, Bahamas', lat: 25.08, lng: -77.32, country: 'Bahamas' }] } }));
   await page.goto('/projects');
   await expect(page.locator('main input')).toHaveCount(1);
+  await expect(page.getByText('Search finds any real place in the world, built or not. Typing also filters the builds below.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Builds so far' })).toBeVisible();
   const field = page.getByLabel('Search the builds, or any real place');
   await field.fill('sofia');
   await expect(page.locator('.card')).toHaveCount(1);
   await expect(page.locator('.results')).toContainText('1 of 4 builds');
   await page.getByRole('button', { name: 'Clear the search' }).click();
+  await expect(field).toBeFocused();
   await expect(page.locator('.card')).toHaveCount(4);
   await field.fill('atlantis');
   await expect(page.getByRole('heading', { name: 'None of our 4 builds matches “atlantis”.' })).toBeVisible();
   await expect(page.getByText('That only means it is not here.')).toBeVisible();
-  await page.locator('.empty').getByRole('button', { name: 'Look for “atlantis” on the world map' }).click();
+  await expect(page.locator('.empty').getByRole('button', { name: 'Look for “atlantis” on the world map' })).toBeVisible();
+  await page.getByRole('search').getByRole('button', { name: 'Search', exact: true }).click();
   await page.getByRole('button', { name: /^Atlantis Bahamas/ }).click();
   await expect(page.getByRole('heading', { name: 'Nobody has built Atlantis Bahamas here yet.' })).toBeVisible();
 });
@@ -284,9 +302,14 @@ test('12: slow and failed loading explain themselves and offer another try', asy
   await expect(page.getByRole('heading', { name: 'Not open yet' })).toBeVisible();
 
   await page.route('**/api/geocode?**', (r) => r.fulfill({ status: 503, json: { error: 'Place search is busy. Please try again in a moment.' } }));
-  await page.goto('/map');
-  await page.getByLabel('Search a real place').fill('Paris');
+  // The search page itself: working, failed with another try, found.
+  let slow = true;
+  await page.route('**/api/geocode?**', async (r) => { while (slow) await new Promise((ok) => setTimeout(ok, 50)); await r.fulfill({ status: 503, json: { error: 'Place search is busy. Please try again in a moment.' } }); });
+  await page.goto('/projects?find=1');
+  await page.getByLabel('Search the builds, or any real place').fill('Paris');
   await page.keyboard.press('Enter');
+  await expect(page.getByText('Looking for “Paris” on the world map…')).toBeVisible();
+  slow = false;
   await expect(page.getByText('Place search is busy.')).toBeVisible();
   await page.route('**/api/geocode?**', (r) => r.fulfill({ json: { results: [{ name: 'Paris', displayName: 'Paris, France', lat: 48.85, lng: 2.35 }] } }));
   await page.locator('.place-search').getByRole('button', { name: 'Try again' }).click();

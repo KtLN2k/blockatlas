@@ -51,12 +51,15 @@ h2{font-size:clamp(34px,4.6vw,49.5px)}h3{font-size:18px;font-weight:700;line-hei
    browser loses the transparency, what is left is the page colour and never a dark block. */
 .grid-lines{position:absolute;inset:0;left:50%;width:1160px;transform:translateX(-50%);background:radial-gradient(75% 75% at 45% 35%,#f7f6ec00 20%,#f7f6ec 78%),linear-gradient(#f1f0e2 1px,#f7f6ec00 1px) 0 47px/56px 56px,linear-gradient(90deg,#f1f0e2 1px,#f7f6ec00 1px) 3px 0/56px 56px,#f7f6ec;pointer-events:none}
 .hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 512px;gap:56px;min-height:680px}
-.hero-text{padding-top:46px}.top-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.beta{padding:4px 12px;border-radius:999px;background:#fbeecb;color:#6e4a00;font-size:13px;font-weight:700;line-height:1.5;text-decoration:none}.beta:hover{text-decoration:underline}.fan{margin-top:14px;font-size:13px;color:var(--text)}
+.hero-text{padding-top:106px}.top-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.beta{padding:2px 10px;border-radius:999px;border:1px solid #dcdfcd;font-size:12px;font-weight:600;line-height:1.6;color:var(--text);text-decoration:none;transition:border-color .25s,color .25s}.beta:hover{border-color:var(--green);color:var(--ink)}.fan{margin-top:4px;font-size:13px;color:var(--text)}
 .big-wordmark{font-family:'Site Mark',Arial,sans-serif;font-size:62px;line-height:81px;letter-spacing:0;white-space:nowrap;margin-top:13px}.big-wordmark span{color:var(--green)}
 .sub{font-size:24.6px;font-weight:750;line-height:33px;margin-top:11px}
 .hero .lede{margin-top:16px;max-width:436px}
-.hero .actions{margin-top:18px}.place-search.compact{max-width:450px;margin-top:16px}.compact .search-box{box-shadow:0 6px 18px rgba(23,61,42,.09)}.compact .try{margin-top:10px}.compact .search-status:empty{display:none}.compact .search-status,.compact .notice,.compact .search-wait{margin-top:10px}.compact .chip{min-height:36px;padding:0 13px;font-size:13px}
-.stats{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:24px;font-size:14px;font-weight:600;color:var(--text);align-items:baseline}.stats b{font-size:18px;color:var(--ink);font-weight:750}.stats .open{color:var(--green-mid);display:flex;align-items:center;gap:7px;align-self:center}
+/* the one quiet way in */
+.way-in{display:flex;align-items:center;gap:12px;width:max-content;max-width:100%;height:56px;margin-top:34px;padding:0 8px 0 20px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:17px;color:var(--text);text-decoration:none;box-shadow:0 8px 24px rgba(23,61,42,.07);transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s,border-color .35s,color .35s}.way-in>.icon{color:var(--green-mid)}.way-in i{display:grid;place-items:center;width:40px;height:40px;margin-left:10px;border-radius:50%;background:#eff4e4;color:var(--ink);transition:background .35s,color .35s}.way-in i .icon{transition:translate .35s cubic-bezier(.2,.7,.2,1)}
+@media(hover:hover){.way-in:hover{transform:translateY(-2px);border-color:#c5dcae;color:var(--ink);box-shadow:0 14px 32px rgba(23,61,42,.12)}.way-in:hover i{background:var(--deep);color:#fff}.way-in:hover i .icon{translate:2px 0}}.way-in:active{transform:scale(.99)}
+.arrive .search-box{animation:arrive .5s cubic-bezier(.2,.7,.2,1)}@keyframes arrive{from{translate:0 14px}}
+.stats{margin-top:34px;font-size:14px;color:var(--text)}
 .hero-art{position:relative;height:640px;left:-12px}
 .island{position:absolute;width:600px;height:auto;max-width:none;left:-48px;top:92px;animation:hover 7s ease-in-out infinite}.source{position:absolute;left:4px;top:614px;font-size:12px;line-height:1.5;color:var(--text)}
 .sun{position:absolute;left:317px;top:100px;width:104px;height:104px;border-radius:50%;background:#fef7bd}
@@ -148,7 +151,7 @@ h2{font-size:clamp(34px,4.6vw,49.5px)}h3{font-size:18px;font-weight:700;line-hei
 
 @media(max-width:1130px){.hero .wrap{grid-template-columns:minmax(0,1fr) 470px;gap:20px}.hero-art{zoom:.92}.kinds{display:none}.how-top{grid-template-columns:1fr 1fr}.map-card{grid-column:1/-1;height:320px}}
 @media(max-width:940px){
-  .hero .wrap{display:block;min-height:0}.hero-text{padding-top:34px}.hero .lede{max-width:34em}.place-search.compact{max-width:560px}
+  .hero .wrap{display:block;min-height:0}.hero-text{padding-top:34px}.hero .lede{max-width:34em}
   /* From here down the floating build is one solid picture on the page colour, with its sun and
      shadow in it. Nothing see-through lies behind or over the text, so nothing can turn dark. */
   .grid-lines,.ground-shadow,.hero .sun{display:none}.hero-art{zoom:1;left:0;width:min(560px,100%);height:auto;margin:26px auto 0;padding:18px 0 26px}.island{position:static;display:block;width:100%;max-width:100%;translate:none}
@@ -164,7 +167,7 @@ h2{font-size:clamp(34px,4.6vw,49.5px)}h3{font-size:18px;font-weight:700;line-hei
   .steps{grid-template-columns:1fr}.how-top{grid-template-columns:minmax(0,1fr)}.map-card{height:240px}.head-row{flex-direction:column;align-items:flex-start}.purpose,.how{margin-top:64px}.landscape{height:560px}
 }
 @media(max-width:560px){
-  .hero-text{padding-top:16px}.big-wordmark{font-size:clamp(34px,11.4vw,58px);line-height:1.12;margin-top:8px}.sub{font-size:21px;line-height:28px;margin-top:4px}.hero .lede{margin-top:8px;font-size:16.5px;line-height:1.5}.hero .actions{margin-top:16px;gap:10px}.hero .actions .btn{flex:1 1 0;min-height:48px;padding:0 10px;font-size:15px}.hero .actions .btn .icon{display:none}.compact .try{gap:6px}.compact .chip{padding:0 11px}.stats{margin-top:16px;gap:6px 20px}
+  .hero-text{padding-top:30px}.big-wordmark{font-size:clamp(34px,11.4vw,58px);line-height:1.12;margin-top:14px}.sub{font-size:21px;line-height:28px;margin-top:8px}.hero .lede{margin-top:12px;font-size:16.5px;line-height:1.55}.way-in{height:54px;margin-top:24px}.way-in i{width:38px;height:38px}.stats{margin-top:18px}.try{gap:6px}.try .chip{padding:0 11px;font-size:13px}
   .stage{height:min(108vw,440px);perspective:none}.slide{width:100%;left:0;margin-left:0;height:100%}.slide:not(.front){box-shadow:none}.slide.left{transform:translateX(-108%)}.slide.right{transform:translateX(108%)}.slide.behind{transform:translateX(108%)}.featured{overflow-x:clip;width:100%;padding-inline:20px}.carousel-nav{width:auto;justify-content:center;gap:8px}
   .row.three{grid-template-columns:minmax(0,1fr)}.panel{padding:20px}.wave{height:300px}.search-box .btn{padding:0 16px}.logo small{font-size:10px}.filter{width:100%}.header-cta{font-size:13px;padding:0 13px}
 }
@@ -221,7 +224,7 @@ h2{font-size:clamp(34px,4.6vw,49.5px)}h3{font-size:18px;font-weight:700;line-hei
 .map-key{display:grid;gap:8px;margin-top:26px}.map-key ul{display:flex;flex-wrap:wrap;gap:6px 26px;font-size:15px}.map-key li,.map-key label{display:flex;align-items:center;gap:8px}.map-key label{cursor:pointer;min-height:32px}.map-key input{width:20px;height:20px;accent-color:var(--orange)}.key{flex:none;width:16px;height:16px;border-radius:50% 50% 50% 3px;transform:rotate(-45deg);background:var(--deep)}.key.open{background:var(--orange)}
 
 /* one search on the projects page */
-.one-search .search-box{padding-right:8px}.one-search .hint{margin:10px 4px 0}.one-search .actions{margin-top:12px}.one-search .btn{white-space:normal;text-align:left}.round.clear{background:#eff4e4}.results{min-height:32px;font-size:15px;color:var(--text)}.toolbar{align-items:center}.chip small{font-size:12px;opacity:.85}
+.one-search .hint{margin:12px 4px 0}.one-search .hint b{color:var(--ink)}.empty .btn{white-space:normal}.mid.builds{margin:44px 0 0}.round.clear{background:#eff4e4}.results{min-height:32px;font-size:15px;color:var(--text)}.toolbar{align-items:center}.chip small{font-size:12px;opacity:.85}
 .search-wait{margin-top:14px;padding:16px;border-radius:16px;background:#fff;border:1px solid var(--line)}.search-wait p{font-weight:600}.search-wait i,.ghost-panel i{display:block;height:14px;margin-top:12px;border-radius:8px;background:linear-gradient(100deg,#eaefde 30%,#f7f9f0 50%,#eaefde 70%) 0 0/300% 100%;animation:shine 1.4s linear infinite}.search-wait i:last-child{width:62%}@keyframes shine{from{background-position:100% 0}to{background-position:-50% 0}}
 .ghost-panel{align-content:start;min-height:260px}.ghost-panel i{height:22px;margin:0}.ghost-panel i:first-child{width:45%}.ghost-panel i:last-child{width:30%;height:44px;border-radius:999px}
 
