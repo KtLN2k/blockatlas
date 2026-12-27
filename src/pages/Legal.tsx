@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { DISCLAIMER, Eyebrow } from '../components/ui';
+import { DISCLAIMER, Eyebrow, INDEPENDENT } from '../components/ui';
 import { seedProjects } from '../data/projects';
 import { BRAND } from '../lib/brand';
 import { useMe } from '../lib/me';
@@ -41,6 +41,7 @@ const Privacy = () => (
 const Terms = () => (
   <Page title="Terms">
     <p>{BRAND.name} is a free and open platform for Minecraft builds of real places. It is not a server and not a game. By making an account or uploading, you agree to this page.</p>
+    <p>{INDEPENDENT}</p>
     <h2>Who can join</h2>
     <p>You must be at least 13, or older where your country requires it for giving consent online. If you are not yet an adult, ask a parent or guardian first.</p>
     <h2>What you upload stays yours</h2>
@@ -57,6 +58,7 @@ const Terms = () => (
     <h2>No promises</h2>
     <p>The service is offered as it is and may change or stop. The map shows where a build belongs in the real world. Do not use it for navigation.</p>
     <h2>Minecraft</h2>
+    <p>{INDEPENDENT} When you upload, your agreement is with us and not with them. Their own rules for the game still apply to what you make in it.</p>
     <p><b>{DISCLAIMER}</b></p>
     <p>Minecraft belongs to Mojang and Microsoft. {BRAND.name} uses the name only to say which game a build was made in and works with. The site uses none of the game’s logos or official artwork. You need your own copy of the game to open a download.</p>
   </Page>
@@ -111,7 +113,7 @@ const FAQ: [string, ReactNode][] = [
   ['How is this different from BuildTheEarth?', <>BuildTheEarth is one shared project that builds the whole planet at 1:1, with regional teams and their own servers. {BRAND.name} is not a building project. It is an open place to publish and find builds by anyone, made anywhere. If you build with a team, ask the team before you share its work. The two are not connected.</>],
   ['What does it cost?', 'Nothing. Browsing and downloading need no account. You do need your own copy of Minecraft to open a build.'],
   ['Who owns a build?', <>Its builder, always. The <a {...link('terms')}>terms</a> say what you allow us to do, and the <a {...link('credits')}>credits</a> name the builders behind the first builds.</>],
-  ['Is this an official Minecraft site?', <b>{DISCLAIMER}</b>],
+  ['Is this an official Minecraft site?', <>No. {INDEPENDENT} We use the name Minecraft only to say which game a build was made in and opens in. The site shows none of the game’s logos or official artwork. <b>{DISCLAIMER}</b></>],
 ];
 const About = () => {
   const { me, open } = useMe();
@@ -124,6 +126,9 @@ const About = () => {
       <li><b>Download.</b> Every build comes with its world or schematic, so you can walk through it yourself.</li>
       <li><b>Claim.</b> If nobody has uploaded a place yet, it is open, and it can be yours.</li>
     </ul>
+    <h2>How it works, in plain words</h2>
+    <p>People build real places inside their own copy of Minecraft. They take screenshots in the game, save the world or export a schematic, and upload both here with the spot on the real map. We look at each upload, then show it with the builder’s name. Visitors can look around, and download the file to walk through the build in their own game.</p>
+    <p>We make none of the builds and we do not run the game. {INDEPENDENT}</p>
     <div className="actions"><a className="btn dark" {...link('projects')}>Explore projects</a><a className="btn light" {...link('upload')}>Upload your place</a></div>
     <h2 id="faq">Questions</h2>
     {me !== undefined && !open && <p className="notice">Uploading for everyone opens soon, together with sign-in. Until then you can prepare a draft in your own browser.</p>}

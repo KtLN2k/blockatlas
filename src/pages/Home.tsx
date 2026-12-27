@@ -2,6 +2,7 @@ import { seedProjects, type Project } from '../data/projects';
 import Carousel from '../components/Carousel';
 import { artUrl, Eyebrow, Icon, Seen, Shot } from '../components/ui';
 import { BRAND } from '../lib/brand';
+import { lean, straighten } from '../lib/motion';
 import { link } from '../lib/router';
 
 const KINDS = [['Landmarks', 'pin'], ['Cities', 'cube'], ['Campuses', 'map'], ['Villages', 'heart'], ['Nature', 'spark']] as const;
@@ -24,12 +25,12 @@ export default function Home({ projects }: { projects: Project[] }) {
   const countries = new Set(projects.map((p) => p.country)).size;
   return (
     <>
-      <section className="hero">
+      <section className="hero" onPointerMove={lean} onPointerLeave={straighten}>
         <div className="grid-lines" aria-hidden="true" />
         <div className="wrap">
           <div className="hero-text">
-            <Eyebrow>Rebuilt block by block</Eyebrow>
-            <h1 className="big-wordmark" aria-label={BRAND.name}>{BRAND.dark}<span>{BRAND.green}</span></h1>
+            <Eyebrow>{BRAND.second}</Eyebrow>
+            <h1 className="big-wordmark" aria-label={BRAND.name}>{BRAND.dark} <span>{BRAND.green}</span></h1>
             <p className="sub">{TAGLINE.slice(0, -1).join(' ')} <em>{TAGLINE.at(-1)}.</em></p>
             <p className="lede">The open map of real places built in Minecraft, by anyone and anywhere. See who built a place, download its world and walk in, or claim a spot that nobody has built yet.</p>
             <div className="actions">
