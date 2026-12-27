@@ -165,7 +165,7 @@ h2{font-size:clamp(34px,4.6vw,49.5px)}h3{font-size:18px;font-weight:700;line-hei
 }
 @media(max-width:560px){
   .hero-text{padding-top:16px}.big-wordmark{font-size:clamp(34px,11.4vw,58px);line-height:1.12;margin-top:8px}.sub{font-size:21px;line-height:28px;margin-top:4px}.hero .lede{margin-top:8px;font-size:16.5px;line-height:1.5}.hero .actions{margin-top:16px;gap:10px}.hero .actions .btn{flex:1 1 0;min-height:48px;padding:0 10px;font-size:15px}.hero .actions .btn .icon{display:none}.compact .try{gap:6px}.compact .chip{padding:0 11px}.stats{margin-top:16px;gap:6px 20px}
-  .stage{height:min(108vw,440px);perspective:none}.slide{width:100%;left:0;margin-left:0;height:100%}.slide.left{transform:translateX(-108%)}.slide.right{transform:translateX(108%)}.slide.behind{transform:translateX(108%)}.featured{overflow-x:clip;width:100%;padding-inline:20px}.carousel-nav{width:auto;justify-content:center;gap:8px}
+  .stage{height:min(108vw,440px);perspective:none}.slide{width:100%;left:0;margin-left:0;height:100%}.slide:not(.front){box-shadow:none}.slide.left{transform:translateX(-108%)}.slide.right{transform:translateX(108%)}.slide.behind{transform:translateX(108%)}.featured{overflow-x:clip;width:100%;padding-inline:20px}.carousel-nav{width:auto;justify-content:center;gap:8px}
   .row.three{grid-template-columns:minmax(0,1fr)}.panel{padding:20px}.wave{height:300px}.search-box .btn{padding:0 16px}.logo small{font-size:10px}.filter{width:100%}.header-cta{font-size:13px;padding:0 13px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
