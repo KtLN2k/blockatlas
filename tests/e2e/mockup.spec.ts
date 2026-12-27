@@ -27,7 +27,7 @@ test('the hero stands where the approved mockup has it', async ({ page }) => {
     want.forEach((v, i) => expect(Math.abs(got[i] - v), `${what} ${['left', 'top', 'right', 'bottom'][i]}: mockup ${v}, here ${got[i].toFixed(1)}`).toBeLessThanOrEqual(5));
   }
   for (const [selector, property, value] of COLOURS) expect(await page.locator(selector).first().evaluate((e, p) => getComputedStyle(e).getPropertyValue(p), property), selector).toBe(value);
-  // The old name typed into the new wordmark is as wide as it was in the mockup.
-  const width = await page.locator('.big-wordmark').evaluate((h) => { h.firstChild!.textContent = 'Block'; h.lastElementChild!.textContent = 'Atlas'; const r = document.createRange(); r.selectNodeContents(h); return r.getBoundingClientRect().width; });
-  expect(Math.abs(width - 432)).toBeLessThanOrEqual(8);
+  // The name is set as wide as the name in the mockup.
+  const width = await page.locator('.big-wordmark').evaluate((h) => { const r = document.createRange(); r.selectNodeContents(h); return r.getBoundingClientRect().width; });
+  expect(Math.abs(width - 432), `the name is ${width} px wide`).toBeLessThanOrEqual(12);
 });

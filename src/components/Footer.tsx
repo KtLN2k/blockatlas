@@ -1,7 +1,6 @@
-import { BRAND } from '../lib/brand';
 import { link } from '../lib/router';
 import { seedProjects } from '../data/projects';
-import { DISCLAIMER, Eyebrow, Icon, Seen, Shot, Wordmark } from './ui';
+import { DISCLAIMER, Eyebrow, Icon, INDEPENDENT, Seen, Shot, Wordmark } from './ui';
 
 const BEIJING = seedProjects[0];
 
@@ -21,7 +20,7 @@ export default function Footer() {
       <div className="legal">
         <div className="wrap">
           <Wordmark />
-          <p><strong>{DISCLAIMER}</strong><br />{BRAND.name} is an independent, open platform. Builds and screenshots belong to their builders. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>.</p>
+          <p><strong>{DISCLAIMER}</strong><br />{INDEPENDENT} Builders upload their own Minecraft builds, screenshots, worlds and schematics, and those stay theirs. We use the name Minecraft only to say what a build was made in. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>.</p>
           <nav aria-label="Footer"><a {...link('about')}>About</a><a {...link('projects')}>Projects</a><a {...link('map')}>Map</a><a {...link('terms')}>Terms</a><a {...link('privacy')}>Privacy</a><a {...link('copyright')}>Copyright</a><a {...link('credits')}>Credits</a></nav>
         </div>
       </div>

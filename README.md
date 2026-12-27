@@ -1,11 +1,9 @@
-# Voxely
-
-> Working name. The final name is not chosen yet.
+# GROUND TWO
 
 **The world, built together.**
-They build the world. Voxely discovers the world being built.
+They build the world. GROUND TWO discovers the world being built.
 
-Voxely is an open platform, not a server and not a game. People rebuild real streets, landmarks and
+GROUND TWO is an open platform, not a server and not a game. People rebuild real streets, landmarks and
 hometowns inside Minecraft. Every build has screenshots from the game and a world
 or schematic to download, and stands at its real coordinates on one shared map.
 
@@ -45,6 +43,9 @@ open licences. Their files keep those licences, and `public/licences` holds the 
 | [BUPT Xitucheng campus, Beijing](https://github.com/tanjian1998/bupt_minecraft) | MC-BUPT team | GPL-3.0 |
 | [School of Applied Arts, Sofia](https://github.com/ergeorgiev/minecraft-schematics-world-structures) | Eduard Georgiev | MIT |
 | [Li Wenzheng Library, Nanjing](https://github.com/Luciferbobo/Minecraft_SEU) | SEU Minecraft team | Apache-2.0 |
+
+GROUND TWO is an independent platform. It is not affiliated with, endorsed by or
+connected to Mojang, Microsoft or Minecraft.
 
 NOT AN OFFICIAL MINECRAFT SERVICE. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR
 MICROSOFT. Map data © OpenStreetMap contributors. Coastlines come from Natural

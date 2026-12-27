@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { GAMES, MAX_SHOTS, MIN_SHOT, seedProjects, TAGS, type Project } from '../data/projects';
 import { PlaceList, usePlaceSearch } from '../components/PlaceSearch';
 import { SignInButton } from '../components/SignIn';
-import { Eyebrow, Icon, Shot as Picture } from '../components/ui';
+import { Eyebrow, Icon, INDEPENDENT, Shot as Picture } from '../components/ui';
 import { messageOf } from '../lib/api';
 import { suggestPlaces, type PlaceResult } from '../lib/geo';
 import { useMe } from '../lib/me';
@@ -129,6 +129,7 @@ export default function UploadPage({ profile, claim, onLocal, onPublished }: { p
             {world && <div className="file-row"><Icon name="check" /><span>{world.name}</span><button type="button" className="text-link" onClick={() => setWorld(null)}>Remove</button></div>}
           </div>
           <label className="check"><input type="checkbox" checked={own} onChange={(e) => setOwn(e.target.checked)} /><span>This is my own Minecraft build, or I may share it. The screenshots were taken inside the game.</span></label>
+          <p className="independent">{INDEPENDENT} You share your own work here, not with the makers of the game. Your build stays yours.</p>
           {error && <p className="error" role="alert">{error}</p>}
           {step ? <div className="progress" role="status"><span>{step.what}…</span><div><i style={{ width: `${(100 * (step.done + 0.5)) / step.of}%` }} /></div></div>
             : <button className="btn dark" disabled={!builder || closed}>{open ? 'Send for review' : 'Save my draft'} <Icon name="arrow" /></button>}

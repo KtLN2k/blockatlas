@@ -1,4 +1,4 @@
-# Voxely (working name) — project context for Claude Code
+# GROUND TWO — project context for Claude Code
 
 Owner: Ben Katalan (KtLN2k). English, international product.
 Concept: a showcase of real places rebuilt **inside Minecraft**. Every published
@@ -11,8 +11,9 @@ project such as BuildTheEarth (one shared 1:1 project with regional teams and
 servers). Describe BuildTheEarth fairly and never as "closed": anyone can join it.
 Roadmap: gallery and map → tours inside builds → one shared world generated
 from the real map. 
-**The name is not final.** Ben will choose a new one; "Voxely" is a placeholder and
-"Mapwove" was put on hold. The name, tagline and slogan live only in
+Name: **GROUND TWO**, chosen by Ben on 27 December 2026. Main tagline "The world,
+built together."; second line "Real places. Built again." Earlier names were
+BlockAtlas, Voxely and Mapwove. Name, taglines and slogan live only in
 `src/lib/brand.ts`, and a test checks that. To rename: change that file, run
 `npm run brand`, and update this heading and the README. Never put the name into
 other files, cookies, storage keys or databases. The repository, the Cloudflare
@@ -22,12 +23,15 @@ those would break links or need a move. Do not buy a domain.
 ## Design rules (do not break)
 - Match the approved mockup: warm off-white `#f7f6ec`, deep green `#173d2a`,
   leaf green `#57a639`, white rounded cards, faint grid, light and delicate.
-- Wordmark: first half dark, second half green, both bold (`src/lib/brand.ts`).
+- Wordmark: GROUND dark, TWO in the lighter leaf green, both bold (`src/lib/brand.ts`).
 - The design is light in every setting (`color-scheme: only light`). Decoration behind
   text uses light colours only: no dark masks and no low-opacity dark layers, because some
   browsers draw those as solid blocks. `tests/e2e/colours.spec.ts` checks the painted pixels.
 - Hero: a real Minecraft build floats on the page with a slow hover and a soft
   shadow. Never a box or card behind it.
+- Motion (`src/lib/motion.ts`): featured cards take turns, parts rise into view, the hero
+  leans a little after the mouse. Move only transform, translate and opacity. Nothing is
+  hidden before the first scroll. Honour prefers-reduced-motion, and keep the pause button.
 - Five main pages: Home, Projects, Map, Upload, Join.
 - Mobile first, no sideways scrolling at 320 px.
 
@@ -49,7 +53,8 @@ from `tools/maps`.
 Never use Mojang or Microsoft logos, official artwork or game files. Screenshots
 come from builders. Use the name "Minecraft" only to say what a build was made in
 and works with, never as part of our name. Keep the sentence `DISCLAIMER` in the
-footer, terms and credits: Mojang's usage guidelines ask for those words.
+footer, terms and credits: Mojang's usage guidelines ask for those words. `INDEPENDENT`
+says the same in plain words: footer, About, questions, terms and upload form.
 
 ## Accounts and uploads
 Browsing is free without an account. Never store passwords. Uploads need an

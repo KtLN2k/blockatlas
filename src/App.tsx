@@ -8,6 +8,7 @@ import { artUrl, Icon, Wordmark } from './components/ui';
 import ErrorBoundary from './components/ErrorBoundary';
 import Footer from './components/Footer';
 import { countPage } from './lib/pulse';
+import { enterPage, useReveal } from './lib/motion';
 import Home from './pages/Home';
 import Projects from './pages/Projects';
 import MapPage from './pages/MapPage';
@@ -62,8 +63,10 @@ export default function App() {
   useEffect(() => {
     countPage(route.page);
     if (first.current) first.current = false;
-    else main.current?.focus({ preventScroll: true });
+    else { main.current?.focus({ preventScroll: true }); enterPage(main); }
   }, [location]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useReveal(location);
 
   return (
     <>

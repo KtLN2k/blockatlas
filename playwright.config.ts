@@ -15,9 +15,9 @@ export default defineConfig({
   snapshotPathTemplate: 'tests/visual/{arg}{ext}',
   projects: [
     { name: 'desktop' },
-    { name: 'phone', testMatch: /journey|design|quality|colours/, use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 } },
+    { name: 'phone', testMatch: /journey|design|quality|colours|motion/, use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 } },
     // Safari's engine, as on an iPhone. Runs in CI, where it can be installed.
-    ...(process.env.WEBKIT ? [{ name: 'iphone', testMatch: /design|safety|colours/, use: { ...devices['iPhone 14'], launchOptions: {} } }] : []),
+    ...(process.env.WEBKIT ? [{ name: 'iphone', testMatch: /design|safety|colours|motion/, use: { ...devices['iPhone 14'], launchOptions: {} } }] : []),
   ],
   webServer: {
     command: 'npm run db:local && npx wrangler pages dev --port 8788 --ip 127.0.0.1 --binding GOOGLE_CLIENT_ID=test-client GOOGLE_CLIENT_SECRET=test-secret',
