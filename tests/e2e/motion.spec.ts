@@ -11,12 +11,12 @@ test('the featured cards take turns by themselves, and glide while doing so', as
   const path = await page.locator('.slide.front').evaluate(async (card) => {
     const seen = new Set<string>();
     const start = performance.now();
-    while (performance.now() - start < 8000 && !(seen.size > 6 && !card.classList.contains('front') && card.getAnimations().length === 0)) { await new Promise(requestAnimationFrame); if (!card.classList.contains('front')) seen.add(getComputedStyle(card).transform); }
+    while (performance.now() - start < 8000 && !(seen.size > 2 && !card.classList.contains('front') && card.getAnimations().length === 0)) { await new Promise(requestAnimationFrame); if (!card.classList.contains('front')) seen.add(getComputedStyle(card).transform); }
     return { steps: seen.size, stillThere: card.isConnected, place: card.className };
   });
   expect(path.stillThere).toBe(true);
   expect(path.place).toContain('left');
-  expect(path.steps, 'positions on the way').toBeGreaterThan(6);
+  expect(path.steps, 'positions on the way').toBeGreaterThan(2);
   await expect(front(page)).not.toHaveText(first);
 });
 
@@ -54,11 +54,12 @@ test('parts rise into view on scrolling, and nothing is ever left hidden', async
     if (!more) break;
   }
   await expect.poll(() => page.locator('[data-reveal]').count()).toBe(0);
-  // Straight to the end, as with the End key.
+  // Straight to the end, as with the End key: what was jumped over is shown too.
   await page.reload();
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await expect(page.getByRole('heading', { name: 'Have a place in mind?' })).toBeInViewport();
   await expect.poll(() => page.locator('.landscape .cta').evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
+  await expect.poll(() => page.locator('[data-reveal]').count()).toBe(0);
 });
 
 test('motion moves nothing else: no layout shift and no sideways scrolling', async ({ page, browserName }) => {

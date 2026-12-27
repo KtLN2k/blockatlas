@@ -26,7 +26,8 @@ export function useReveal(location: string) {
         el.dataset.reveal = 'rise';
         el.addEventListener('animationend', (e) => { if (e.target === el) clear(el); });
       });
-    }, { rootMargin: '0px 0px -40px 0px' });
+      // Everything above the screen counts as seen, so a fast scroll leaves nothing hidden behind.
+    }, { rootMargin: '1000000px 0px -40px 0px' });
     const arm = () => {
       if (armed || window.scrollY < 5) return;
       armed = true;
