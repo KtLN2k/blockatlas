@@ -208,7 +208,7 @@ export default function UploadPage({ edit, claim, onPublished }: { edit: string 
       <Eyebrow>Upload</Eyebrow>
       <h1>{old ? <>Change your <em>place.</em></> : open ? <>Share your <em>place.</em></> : <>Prepare your <em>place.</em></>}</h1>
       <p className="lede">Five small steps. Your draft saves itself, so you can stop and come back. <a {...link('guide?for=builders')}>See how it works</a></p>
-      {!open && !failed && <p className="soft closed"><b>Uploads open soon.</b> Try it out and get everything ready. Nothing is sent or published yet.</p>}
+      {!open && !failed && <p className="soft closed"><b>Uploads open soon.</b> <span className="wide">Try it out and get everything ready. </span>Nothing is sent or published yet.</p>}
       {failed && <NoAnswer what="We can’t tell right now whether uploads are open. You can still prepare a draft." retry={() => void refresh()} />}
       {open && !uploads && <p className="soft closed">Uploads are paused for the moment. Your draft is safe here.</p>}
       {old?.note && <div className="notice"><p><b>What to change:</b> {old.note}</p></div>}
@@ -269,7 +269,7 @@ export default function UploadPage({ edit, claim, onPublished }: { edit: string 
               </>
             )}
           </div>
-          <div className="wizard-nav">
+          <div className={`wizard-nav${step === 0 && !place ? ' rest' : ''}`}>
             {step > 0 ? <button type="button" className="btn light" disabled={!!sending} onClick={() => go(step - 1)}><Icon name="back" size={17} /> Back</button> : <span />}
             {sending ? <div className="progress" role="status"><span>{sending.what}…</span><div><i style={{ width: `${(100 * (sending.done + 0.5)) / sending.of}%` }} /></div></div>
               : !(step === 4 && signIn) && <button className="btn dark" disabled={!ready || !!busy || (step === 4 && open && (!uploads || !me))}>{step < 4 ? 'Next' : open ? (old ? 'Send it again' : 'Send it') : 'Finish'} <Icon name={step < 4 ? 'arrow' : 'check'} size={18} /></button>}

@@ -94,9 +94,9 @@ async function ask(db: D1Database | undefined, key: string | null, path: string,
 export const geocode = (db: D1Database | undefined, query: string, fetcher: typeof fetch = fetch, sleep: Sleep = pause): Promise<GeocodeResult> =>
   ask(db, query.toLowerCase(), 'search', { limit: '6', q: query }, fetcher, sleep);
 
-/** What stands at a pin that somebody put on the map. It may be their home, so neither the spot nor the answer is kept. */
+/** What stands at a pin that somebody put on the map: the building (18), not its street or district. It may be their home, so neither the spot nor the answer is kept. */
 export const whatIsAt = (env: { DB?: D1Database; NOMINATIM?: string }, lat: number, lng: number, fetcher: typeof fetch = fetch, sleep: Sleep = pause): Promise<GeocodeResult> =>
-  ask(env.DB, null, 'reverse', { lat: String(lat), lon: String(lng), zoom: '17' }, fetcher, sleep, env.NOMINATIM);
+  ask(env.DB, null, 'reverse', { lat: String(lat), lon: String(lng), zoom: '18' }, fetcher, sleep, env.NOMINATIM);
 
 type Spot = { place: string; country: string; lat: number; lng: number; osm: string | null };
 /** Two decimals are about a kilometre. The exact spot is never stored. */
