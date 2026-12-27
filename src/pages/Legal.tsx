@@ -129,9 +129,7 @@ const FAQ: [string, ReactNode][] = [
   ['Who owns a build?', <>Its builder, always. The <a {...link('terms')}>terms</a> say what you allow us to do, and the <a {...link('credits')}>credits</a> name the builders behind the first builds.</>],
   ['Is this an official Minecraft site?', <>No. {INDEPENDENT} We use the name Minecraft only to say which game a build was made in and opens in. The site shows none of the game’s logos or official artwork. <b>{DISCLAIMER}</b></>],
 ];
-const About = () => {
-  const { me, open } = useMe();
-  return (
+const About = () => (
   <Page title="About" undated>
     <p className="slogan">{BRAND.slogan}</p>
     <p>All over the world, people rebuild real places inside Minecraft: their school, their street, a whole city centre. Most of that work is hard to find. {BRAND.name} is an open platform that puts it on one map.</p>
@@ -145,14 +143,20 @@ const About = () => {
     <p>We make none of the builds and we do not run the game. {INDEPENDENT}</p>
     <div className="actions"><a className="btn dark" {...link('projects')}>Explore projects</a><a className="btn light" {...link('upload')}>Upload your place</a></div>
     <h2 id="faq">Questions</h2>
-    {me !== undefined && !open && <p className="notice">Uploading for everyone opens soon, together with sign-in. Until then you can prepare a draft in your own browser.</p>}
+    <NotYet />
     {FAQ.map(([q, a]) => <section key={q}><h3>{q}</h3><p>{a}</p></section>)}
   </Page>
-  );
+);
+
+/** Until sign-in is switched on, pages that explain taking part say so. */
+const NotYet = () => {
+  const { me, open } = useMe();
+  return me !== undefined && !open ? <p className="notice">Sign-in opens soon. Until then nobody can upload, comment or claim for others to see, but you can prepare a draft in your own browser.</p> : null;
 };
 
 const Rules = () => (
   <Page title="Upload rules">
+    <NotYet />
     <p>{BRAND.name} is open to every builder, alone or in a team, anywhere in the world. These rules keep it worth visiting.</p>
     <h2>No account needed</h2>
     <p>Searching, looking around, reading and downloading are free for everyone, without signing in.</p>
