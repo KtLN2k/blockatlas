@@ -30,7 +30,7 @@ it('the nightly tidy removes only what has expired', async () => {
     a.db.prepare("INSERT INTO sessions VALUES ('live', 'u1', 1, ?)").bind(Date.now() + 1e6),
     a.db.prepare("INSERT INTO projects (id, user_id, title, place, country, lat, lng, tag, game, created_at) VALUES ('old', 'u1', 't', 'x', 'y', 1, 1, 'City', 'Minecraft Java', datetime('now', '-3 days'))"),
     a.db.prepare("INSERT INTO projects (id, user_id, title, place, country, lat, lng, tag, game) VALUES ('new', 'u1', 't', 'x', 'y', 1, 1, 'City', 'Minecraft Java')"),
-    a.db.prepare("INSERT INTO images VALUES ('i1', 'old', 1, 1, 1, 1)"),
+    a.db.prepare("INSERT INTO images (id, project_id, width, height, bytes, created_at) VALUES ('i1', 'old', 1, 1, 1, 1)"),
   ]);
   for (const [id, status, age] of [['m1', 'closed', 200], ['m2', 'closed', 10], ['m3', 'open', 400]] as const) await a.db.prepare(`INSERT INTO messages (id, topic, note, status, created_at, closed_at) VALUES (?1, 'other', 'x', ?2, datetime('now', ?3), CASE ?2 WHEN 'closed' THEN datetime('now', ?3) END)`).bind(id, status, `-${age} days`).run();
   await store.env.FILES_KV.put('image/i1', 'x');

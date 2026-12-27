@@ -5,6 +5,8 @@ import { BRAND } from '../lib/brand';
 import { useMe } from '../lib/me';
 import { link } from '../lib/router';
 
+/** Same number as TRUST.approved on the server; a test compares them. */
+export const TRUSTED_AFTER = 3;
 const Contact = () => <a {...link('contact')}>our contact page</a>;
 const Page = ({ title, undated, children }: { title: string; undated?: boolean; children: ReactNode }) => (
   <article className="wrap page"><Eyebrow>{BRAND.name}</Eyebrow><h1>{title}</h1><div className="prose">{!undated && <p>Last changed 27 December 2026.</p>}{children}</div></article>
@@ -16,6 +18,7 @@ const Privacy = () => (
     <ul>
       <li><b>If you only look around:</b> no account, no tracking cookies and no advertising.</li>
       <li><b>If you sign in:</b> the number Google gives us for your account, and the builder name, text, town and colour you choose. We compare your email address once when you sign in, to recognise the site’s owner, and do not store it.</li>
+      <li><b>If you comment or claim a place:</b> what you write or claim, with your builder name and the date. Everyone can see it.</li>
       <li><b>If you upload:</b> your project, screenshots and world or schematic file. We remove hidden details such as camera data and GPS position from pictures.</li>
       <li><b>If you report a project:</b> what you write and any contact details you add. Only our reviewers see them.</li>
       <li><b>If you write to us:</b> your message and any contact details you add. Only the owner of the site sees them.</li>
@@ -25,7 +28,7 @@ const Privacy = () => (
     <h2>How long we keep it</h2>
     <ul>
       <li>Your account and places: until you delete them</li>
-      <li>Drafts that were never sent: two days</li>
+      <li>Drafts that were never sent: two days. Claims: 60 days</li>
       <li>Closed reports and messages: 180 days</li>
       <li>The list of review decisions, which holds only internal numbers: two years</li>
       <li>Backups: 30 days</li>
@@ -40,7 +43,7 @@ const Privacy = () => (
     <ul>
       <li><b>Cloudflare</b> runs our servers and stores the data.</li>
       <li><b>Google</b> handles sign-in, if you choose it.</li>
-      <li><b>OpenStreetMap</b> serves the map pictures directly to your browser, so it sees your internet address on pages with a map. Place searches go through our server, without your address.</li>
+      <li><b>OpenStreetMap</b> serves the map pictures directly to your browser, so it sees your internet address on pages with a map. Place searches, and the check that an upload or claim stands in the right spot, go through our server, without your address or name.</li>
       <li><b>VirusTotal</b> may be asked by a reviewer whether an uploaded file is known to be harmful. Only the file’s fingerprint is looked up, never the file or your name.</li>
     </ul>
     <h2>Your choices</h2>
@@ -63,7 +66,7 @@ const Terms = () => (
       <li>screenshots taken inside the game, without personal details of other people. No renders, drawings or generated pictures</li>
       <li>the world or schematic of that same build, so others can use it in Minecraft, without harmful software</li>
     </ul>
-    <p>Hateful, sexual, violent or illegal content, harassment and spam are not allowed. We review uploads and may decline or remove them, and may suspend accounts that break these rules.</p>
+    <p>Hateful, sexual, violent or illegal content, harassment and spam are not allowed. The <a {...link('rules')}>upload rules</a> say more. We review uploads and comments and may decline or remove them, and may suspend accounts that break these rules.</p>
     <h2>Downloads</h2>
     <p>World files come from other people. We check them, but cannot promise that every file is safe or works in your game. Keep a copy of your own worlds before you add anything.</p>
     <h2>No promises</h2>
@@ -118,11 +121,11 @@ const Credits = () => (
 
 const FAQ: [string, ReactNode][] = [
   [`Is ${BRAND.name} a Minecraft server or a game?`, 'Neither. There is nothing to join or install. You build in your own Minecraft and share the result here, and visitors open your download in theirs.'],
-  ['Who can upload?', 'Anyone who built a real place in Minecraft, from one house to a whole city, at any scale, in Java or Bedrock. We look at every upload before it appears.'],
+  ['Who can upload?', <>Anyone who built a real place in Minecraft, from one house to a whole city, at any scale, in Java or Bedrock. We look at your first uploads before they appear. The <a {...link('rules')}>upload rules</a> explain it.</>],
   ['What does an upload need?', 'At least one screenshot taken inside the game, and the world or a schematic to download. No renders, drawings or generated pictures.'],
-  ['What does claiming a place do?', 'It starts your upload with the place filled in. It does not reserve the spot, and a place can have more than one build.'],
+  ['What does claiming a place do?', 'It shows others that you are building it, for 60 days. It does not lock the spot, and a place can have more than one build.'],
   ['How is this different from BuildTheEarth?', <>BuildTheEarth is one shared project that builds the whole planet at 1:1, with regional teams and their own servers. {BRAND.name} is not a building project. It is an open place to publish and find builds by anyone, made anywhere. If you build with a team, ask the team before you share its work. The two are not connected.</>],
-  ['What does it cost?', 'Nothing. Browsing and downloading need no account. You do need your own copy of Minecraft to open a build.'],
+  ['What does it cost?', 'Nothing. Browsing and downloading need no account. Uploading, commenting and claiming take one tap with Google. You do need your own copy of Minecraft to open a build.'],
   ['Who owns a build?', <>Its builder, always. The <a {...link('terms')}>terms</a> say what you allow us to do, and the <a {...link('credits')}>credits</a> name the builders behind the first builds.</>],
   ['Is this an official Minecraft site?', <>No. {INDEPENDENT} We use the name Minecraft only to say which game a build was made in and opens in. The site shows none of the game’s logos or official artwork. <b>{DISCLAIMER}</b></>],
 ];
@@ -138,7 +141,7 @@ const About = () => {
       <li><b>Claim.</b> If nobody has uploaded a place yet, it is open, and it can be yours.</li>
     </ul>
     <h2>How it works, in plain words</h2>
-    <p>People build real places inside their own copy of Minecraft. They take screenshots in the game, save the world or export a schematic, and upload both here with the spot on the real map. We look at each upload, then show it with the builder’s name. Visitors can look around, and download the file to walk through the build in their own game.</p>
+    <p>People build real places inside their own copy of Minecraft. They take screenshots in the game, save the world or export a schematic, and upload both here with the spot on the real map. We check each upload, then show it with the builder’s name. Visitors can look around, and download the file to walk through the build in their own game.</p>
     <p>We make none of the builds and we do not run the game. {INDEPENDENT}</p>
     <div className="actions"><a className="btn dark" {...link('projects')}>Explore projects</a><a className="btn light" {...link('upload')}>Upload your place</a></div>
     <h2 id="faq">Questions</h2>
@@ -148,7 +151,46 @@ const About = () => {
   );
 };
 
-const PAGES = { about: About, credits: Credits, privacy: Privacy, terms: Terms, copyright: Copyright };
+const Rules = () => (
+  <Page title="Upload rules">
+    <p>{BRAND.name} is open to every builder, alone or in a team, anywhere in the world. These rules keep it worth visiting.</p>
+    <h2>No account needed</h2>
+    <p>Searching, looking around, reading and downloading are free for everyone, without signing in.</p>
+    <h2>One tap to take part</h2>
+    <p>To upload, comment or claim a place, sign in with Google. There is no form and no password. You get a builder name that you can change at any time.</p>
+    <h2>What an upload needs</h2>
+    <ul>
+      <li>A real place, built in Minecraft. Any size and any scale</li>
+      <li>One to six screenshots taken inside the game. No photos, renders, drawings, generated or heavily edited pictures</li>
+      <li>The world or a schematic of that same build</li>
+      <li>The pin on the right spot. We compare it with the map</li>
+      <li>Your own work, or work you may share. If you built as a team, ask the team and name it</li>
+    </ul>
+    <h2>What is not allowed</h2>
+    <ul>
+      <li>Other people’s builds without their permission</li>
+      <li>Hate, harassment, sexual or violent content, and rude words in names or comments</li>
+      <li>Links, advertising and the same thing again and again</li>
+      <li>Programs, locked archives or anything harmful in a file</li>
+      <li>Personal details of other people</li>
+    </ul>
+    <h2>How uploads are checked</h2>
+    <ol>
+      <li><b>At once, by the site:</b> picture size, file type and size, a look inside the file, the spot on the map, copies of files that are already here, links and rude words.</li>
+      <li><b>Then by a person:</b> that the pictures come from the game, show this build and fit the place. You see the answer under your places. If something needs changing, you can change it and send it again.</li>
+    </ol>
+    <h2>Trusted builders</h2>
+    <p>After {TRUSTED_AFTER} approved builds, your next ones appear at once when the site’s own checks find nothing, up to three a day. We still look at them afterwards. If a build of yours has to be taken down, a person checks every upload again.</p>
+    <h2>Claims and comments</h2>
+    <p>A claim tells others that you are building a place. You can hold three, each for 60 days, and it never locks the place. Your first comment is read by a person before others see it.</p>
+    <h2>Something wrong?</h2>
+    <p>Every uploaded project and every comment has a report button, and a person looks at each report. For work used without permission, see <a {...link('copyright')}>copyright</a>.</p>
+    <h2>Independent</h2>
+    <p>{INDEPENDENT}</p>
+  </Page>
+);
+
+const PAGES = { rules: Rules, about: About, credits: Credits, privacy: Privacy, terms: Terms, copyright: Copyright };
 export default function Legal({ page }: { page: keyof typeof PAGES }) {
   const Shown = PAGES[page];
   return <Shown />;

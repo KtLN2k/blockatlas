@@ -62,9 +62,21 @@ account, the approval queue and rate limits. Form and server both require at lea
 one screenshot, a file that really holds a Minecraft world or schematic
 (`src/lib/worldfile.ts`), and the builder's confirmation.
 
+No automatic check can tell that a picture comes from the game; a person decides that.
 Drafts are the only state that accepts files, and the insert itself checks it: nothing
-may reach a project after a person has reviewed it. Only the owner publishes directly.
+may reach a project after a person has reviewed it. Moderators never decide on their own work.
 Never say a place is unbuilt when the lookup failed.
+
+## Open to everyone, but controlled
+Browsing, searching and downloading never need an account. Uploading, commenting, liking
+and claiming need one tap with Google: no form, no password, a plain name to start with.
+The rules people read are on `/rules`; keep them in step with the code.
+- `server/trust.ts`: a builder with 3 approved builds and no removal publishes at once, up
+  to 3 a day, and only when the automatic checks found nothing. Everything else waits.
+- `server/geocode.ts` `checkSpot`: the pin must stand where OpenStreetMap has the place.
+- `server/words.ts`: no links or rude words in names and comments. In a project they only
+  send it to a person, because real places can have odd names.
+- A claim never locks a place. A first comment waits for a person.
 
 ## Later: servers
 `docs/ARCHITECTURE.md` says how our own servers could plug in. Do not build them

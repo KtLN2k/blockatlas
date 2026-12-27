@@ -1,3 +1,4 @@
+import { fromCamera } from './picture';
 import { MIN_SHOT, type Project } from '../data/projects';
 
 export type Profile = { name: string; bio: string; location: string; color: string; since: string };
@@ -20,6 +21,7 @@ export const saveMyProjects = (p: Project[]) => write('myProjects', p);
 
 /** Redraws a picture at a sensible size. This also drops hidden data such as GPS position. */
 export async function shrinkImage(file: File, max = 1600): Promise<Blob> {
+  if (fromCamera(new Uint8Array(await file.slice(0, 65_536).arrayBuffer()))) throw new Error('camera');
   const bitmap = await createImageBitmap(file);
   if (Math.max(bitmap.width, bitmap.height) < MIN_SHOT.long || Math.min(bitmap.width, bitmap.height) < MIN_SHOT.short) { bitmap.close(); throw new Error('too small'); }
   const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));

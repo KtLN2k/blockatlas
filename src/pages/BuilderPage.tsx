@@ -9,7 +9,7 @@ import type { Profile } from '../lib/store';
 
 export default function BuilderPage({ name, profile, projects }: { name: string; profile: Profile | null; projects: Project[] }) {
   const { me: account } = useMe();
-  const [found, setFound] = useState<{ name: string; bio: string; location: string; color: string } | null>(null);
+  const [found, setFound] = useState<{ name: string; bio: string; location: string; color: string; since: string; places: number; trusted: boolean; downloads: number; likes: number } | null>(null);
   const [theirs, setTheirs] = useState<Project[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'offline'>('loading');
   const credit = projects.find((p) => p.builder === name && p.credit)?.credit;
@@ -33,7 +33,7 @@ export default function BuilderPage({ name, profile, projects }: { name: string;
       <a className="back" {...link('projects')}><Icon name="back" size={16} /> All projects</a>
       <div className="profile-head">
         <Avatar name={known} color={info?.color} size={84} />
-        <div><h1>{known}</h1>{about && <p className="lede">{about}</p>}<p className="hint">{[info?.location, `${list.length} ${list.length === 1 ? 'place' : 'places'}`].filter(Boolean).join(' · ')}</p></div>
+        <div><h1>{known}</h1>{about && <p className="lede">{about}</p>}<p className="hint">{[info?.location, `${list.length} ${list.length === 1 ? 'place' : 'places'}`, found && `${found.downloads} ${found.downloads === 1 ? 'download' : 'downloads'}`, found && `${found.likes} ${found.likes === 1 ? 'like' : 'likes'}`, found && `here since ${found.since}`].filter(Boolean).join(' · ')}</p>{found?.trusted && <p className="trusted"><Icon name="check" size={16} /> Trusted builder</p>}</div>
         {me && <a className="btn light" {...link('join')}>Edit profile</a>}
       </div>
       <h2 className="sr-only">Places</h2>

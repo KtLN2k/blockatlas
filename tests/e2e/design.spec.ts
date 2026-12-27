@@ -98,8 +98,8 @@ test('the site says what it is, and leads to places nobody has built', async ({ 
   await page.goto('/map');
   await expect(page.getByRole('heading', { name: 'Still open' })).toBeVisible();
   await page.getByRole('link', { name: 'Eiffel Tower' }).click();
-  await page.getByRole('button', { name: 'Claim this place' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Build Eiffel Tower.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nobody has built Eiffel Tower yet.' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sign in to claim it' })).toBeVisible();
   await page.goto('/projects');
   await page.getByLabel('Filter projects').fill('atlantis');
   await expect(page.getByRole('link', { name: 'Find an open place' })).toBeVisible();

@@ -19,10 +19,15 @@ export default defineConfig({
     // Safari's engine, as on an iPhone. Runs in CI, where it can be installed.
     ...(process.env.WEBKIT ? [{ name: 'iphone', testMatch: /design|safety|colours|motion/, use: { ...devices['iPhone 14'], launchOptions: {} } }] : []),
   ],
-  webServer: {
-    command: 'npm run db:local && npx wrangler pages dev --port 8788 --ip 127.0.0.1 --binding GOOGLE_CLIENT_ID=test-client GOOGLE_CLIENT_SECRET=test-secret',
+  webServer: [{
+    // Stands in for OpenStreetMap, so place checks give the same answer everywhere.
+    command: 'node tests/e2e/nominatim.mjs',
+    url: 'http://127.0.0.1:8799/health',
+    reuseExistingServer: !process.env.CI,
+  }, {
+    command: 'npm run db:local && npx wrangler pages dev --port 8788 --ip 127.0.0.1 --binding GOOGLE_CLIENT_ID=test-client GOOGLE_CLIENT_SECRET=test-secret NOMINATIM=http://127.0.0.1:8799',
     url: 'http://localhost:8788',
     reuseExistingServer: !process.env.CI,
     timeout: 90_000,
-  },
+  }],
 });

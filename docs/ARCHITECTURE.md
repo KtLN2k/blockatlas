@@ -14,6 +14,9 @@ browser ── Cloudflare Pages ── static files (dist/)
 - A project moves `draft → pending → published`, or `pending → rejected → draft`.
   `removed` is final and deletes its files. Pictures and worlds can only be
   added while it is a draft; the insert itself checks that.
+- On submit, `server/trust.ts` collects notes (copies, links, rude words, a pin that
+  could not be checked). With no notes and a trusted builder it is published, otherwise
+  the notes go to the reviewer.
 - `functions/api/_middleware.ts` runs before every call: own-site check, session,
   headers, error log.
 - The public list is stored for 30 seconds at each Cloudflare location.

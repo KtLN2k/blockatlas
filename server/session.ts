@@ -1,5 +1,5 @@
 export type Role = 'builder' | 'moderator' | 'owner';
-export type User = { id: string; name: string | null; bio: string; location: string; color: string; role: Role; status: 'active' | 'suspended'; created_at: string };
+export type User = { id: string; name: string | null; bio: string; location: string; color: string; role: Role; status: 'active' | 'suspended'; created_at: string; strikes: number };
 
 const DAY = 86_400_000;
 export const SESSION_DAYS = 30;
@@ -36,7 +36,7 @@ export async function startSession(db: D1Database, userId: string, now = Date.no
 export async function currentUser(db: D1Database | undefined, request: Request, now = Date.now()): Promise<User | null> {
   const token = readCookie(request, COOKIE);
   if (!db || !token || token.length > 100) return null;
-  return db.prepare(`SELECT u.id, u.name, u.bio, u.location, u.color, u.role, u.status, u.created_at
+  return db.prepare(`SELECT u.id, u.name, u.bio, u.location, u.color, u.role, u.status, u.created_at, u.strikes
     FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?`)
     .bind(await sha256Url(token), now).first<User>();
 }

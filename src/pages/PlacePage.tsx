@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Project } from '../data/projects';
+import { PlaceClaims } from '../components/Claims';
 import LazyMap from '../components/LazyMap';
 import { ProjectCard } from '../components/ProjectCard';
 import { Eyebrow, Icon } from '../components/ui';
@@ -26,7 +27,7 @@ export default function PlacePage({ place, projects, loading, offline, onClaim }
       <h1>{place.name}</h1>
       <p className="lede">{place.displayName}</p>
       {busy && !exact.length ? <p className="hint" role="status">Looking for builds here…</p> : exact.length ? (
-        <><h2 className="mid">Built here</h2><div className="cards">{exact.map((p) => <ProjectCard key={p.id} p={p} />)}</div></>
+        <><h2 className="mid">Built here</h2><div className="cards">{exact.map((p) => <ProjectCard key={p.id} p={p} />)}</div><h2 className="mid">Built it too?</h2><PlaceClaims place={place} built onUpload={() => onClaim(place)} /></>
       ) : unsure ? (
         <div className="notice" role="alert"><p>We could not check whether {place.name} is built. Please try again in a moment.</p><button type="button" className="btn light small" onClick={() => setAgain(again + 1)}>Try again</button></div>
       ) : (
@@ -35,11 +36,7 @@ export default function PlacePage({ place, projects, loading, offline, onClaim }
           <div>
             <h2>Nobody has built {place.name} yet.</h2>
             <p>This spot is open to anyone. Claim it, build it in your own Minecraft at any scale, and upload your screenshots with the world. The build carries your name.</p>
-            <div className="actions">
-              <button type="button" className="btn dark" onClick={() => onClaim(place)}>Claim this place <Icon name="arrow" /></button>
-              <a className="btn light" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lng}#map=16/${place.lat}/${place.lng}`}>Study the real place <Icon name="out" size={16} /></a>
-            </div>
-            <p className="hint">Claiming starts your upload with this place filled in. It does not reserve the spot, and a place can have more than one build.</p>
+            <PlaceClaims place={place} built={false} onUpload={() => onClaim(place)} />
           </div>
         </div>
       )}

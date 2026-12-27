@@ -2,6 +2,7 @@
 // at most one request per second for the whole app, cache results, identify
 // the app, and show attribution. All of that is enforced here.
 import { BRAND } from '../src/lib/brand';
+import { haversineKm, knownPlaces, plain } from '../src/lib/geo';
 import { useLimit } from './ratelimit';
 
 export type Place = {
@@ -50,9 +51,12 @@ export function toPlaces(items: unknown): Place[] {
 
 export type GeocodeResult = { places: Place[] } | { error: 'busy' | 'unavailable' };
 
-export async function geocode(db: D1Database | undefined, query: string, fetcher: typeof fetch = fetch,
-  sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))): Promise<GeocodeResult> {
-  const key = query.toLowerCase();
+type Sleep = (ms: number) => Promise<void>;
+const pause: Sleep = (ms) => new Promise<void>((r) => setTimeout(r, ms));
+const SERVER = 'https://nominatim.openstreetmap.org';
+
+/** One question to OpenStreetMap: from the cache when possible, otherwise in the shared queue. */
+async function ask(db: D1Database | undefined, key: string, path: string, params: Record<string, string>, fetcher: typeof fetch, sleep: Sleep, server = SERVER): Promise<GeocodeResult> {
   if (db) {
     const hit = await db
       .prepare(`SELECT results FROM geocode_cache WHERE query = ? AND created_at > datetime('now', '-${KEEP_DAYS} days')`)
@@ -66,16 +70,15 @@ export async function geocode(db: D1Database | undefined, query: string, fetcher
   }
   if (!allowed) return { error: 'busy' };
 
-  const url = `https://nominatim.openstreetmap.org/search?${new URLSearchParams({
-    format: 'jsonv2', limit: '6', addressdetails: '1', 'accept-language': 'en', q: query,
-  })}`;
+  const url = `${server}/${path}?${new URLSearchParams({ format: 'jsonv2', addressdetails: '1', 'accept-language': 'en', ...params })}`;
   try {
     const res = await fetcher(url, {
-      headers: { 'user-agent': `${BRAND.name}/0.4 (+https://github.com/KtLN2k/blockatlas)`, accept: 'application/json' },
+      headers: { 'user-agent': `${BRAND.name}/0.5 (+https://github.com/KtLN2k/blockatlas)`, accept: 'application/json' },
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) return { error: 'unavailable' };
-    const places = toPlaces(await res.json());
+    const data: unknown = await res.json();
+    const places = toPlaces(Array.isArray(data) ? data : [data]);
     if (db) {
       await db.prepare(`INSERT INTO geocode_cache (query, results) VALUES (?, ?)
         ON CONFLICT(query) DO UPDATE SET results = excluded.results, created_at = datetime('now')`)
@@ -85,4 +88,33 @@ export async function geocode(db: D1Database | undefined, query: string, fetcher
   } catch {
     return { error: 'unavailable' };
   }
+}
+
+export const geocode = (db: D1Database | undefined, query: string, fetcher: typeof fetch = fetch, sleep: Sleep = pause): Promise<GeocodeResult> =>
+  ask(db, query.toLowerCase(), 'search', { limit: '6', q: query }, fetcher, sleep);
+
+type Spot = { place: string; country: string; lat: number; lng: number; osm: string | null };
+/**
+ * Does the pin stand where the place is? A place picked from the search is
+ * looked up again by its OpenStreetMap number and must be there. For typed
+ * coordinates the country is read from the map, and a person checks the name.
+ */
+export async function checkSpot(env: { DB?: D1Database; NOMINATIM?: string }, s: Spot, fetcher: typeof fetch = fetch, sleep: Sleep = pause): Promise<{ country: string; flags: string[] } | { error: string }> {
+  const known = knownPlaces.find((k) => plain(k.name) === plain(s.place) && haversineKm(k.lat, k.lng, s.lat, s.lng) < 1);
+  if (known) return { country: known.country!, flags: [] };
+  const unsure = { country: s.country, flags: ['The place could not be checked on the map. Compare the pin with the name.'] };
+  if (s.osm) {
+    const [type, id] = s.osm.split('/');
+    const found = await ask(env.DB, `lookup ${s.osm}`, 'lookup', { osm_ids: `${type[0].toUpperCase()}${id}` }, fetcher, sleep, env.NOMINATIM);
+    const real = 'places' in found ? found.places[0] : undefined;
+    if (!real) return unsure;
+    const inside = !!real.bbox && s.lat >= real.bbox[0] && s.lat <= real.bbox[1] && s.lng >= real.bbox[2] && s.lng <= real.bbox[3];
+    if (!inside && haversineKm(real.lat, real.lng, s.lat, s.lng) > 5) return { error: `The pin does not stand at ${real.name}. Search for the place again and pick it from the list.` };
+    const names = [real.name, ...real.displayName.split(',')].map(plain);
+    return { country: real.country ?? s.country, flags: names.includes(plain(s.place)) ? [] : [`The name does not match the map, which says ${real.name}.`] };
+  }
+  const at = await ask(env.DB, `reverse ${s.lat.toFixed(3)},${s.lng.toFixed(3)}`, 'reverse', { lat: String(s.lat), lon: String(s.lng), zoom: '14' }, fetcher, sleep, env.NOMINATIM);
+  const real = 'places' in at ? at.places[0] : undefined;
+  if (!real?.country) return unsure;
+  return { country: real.country, flags: [`The coordinates were typed by hand. The map says ${real.displayName.slice(0, 120)}.`] };
 }
