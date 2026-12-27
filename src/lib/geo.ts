@@ -78,7 +78,8 @@ export type SearchOutcome = { places: PlaceResult[] } | { error: string };
 export async function searchPlaces(query: string, signal?: AbortSignal): Promise<SearchOutcome> {
   const failed = { error: 'Place search is not available right now. Please try again in a moment.' };
   try {
-    const res = await fetch(`/api/geocode?q=${encodeURIComponent(query.trim())}`, { signal });
+    const patience = AbortSignal.timeout(20_000);
+    const res = await fetch(`/api/geocode?q=${encodeURIComponent(query.trim())}`, { signal: signal ? AbortSignal.any([signal, patience]) : patience });
     if (!res.headers.get('content-type')?.includes('json')) return failed;
     const data = (await res.json()) as { results?: PlaceResult[]; error?: string };
     return res.ok && data.results ? { places: data.results } : { error: data.error || failed.error };

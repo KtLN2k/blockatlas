@@ -6,7 +6,7 @@ test('every page opens without an error, with a real map', async ({ page }) => {
   const problems: string[] = [];
   page.on('pageerror', (e) => problems.push(e.message));
   page.on('response', (r) => { if (r.status() >= 500) problems.push(`${r.status()} ${r.url()}`); });
-  for (const path of ['/', '/projects', '/map', '/upload', '/join', '/project/shenzhen-middle-school', '/builder/FORMS%20team', '/privacy', '/terms', '/copyright', '/credits', '/about', '/contact']) {
+  for (const path of ['/', '/projects', '/map', '/upload', '/join', '/project/shenzhen-middle-school', '/builder/FORMS%20team', '/privacy', '/terms', '/copyright', '/credits', '/about', '/contact', '/rules']) {
     const res = await page.goto(path);
     expect(res!.status(), path).toBe(200);
     await expect(page.locator('main h1'), path).toBeVisible();
@@ -89,3 +89,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.screenshot({ path: `live-pictures/${info.project.name}-${colorScheme}-below.jpg`, type: 'jpeg', quality: 70, scale: 'css' });
   });
 }
+
+test('the main pages, photographed in both settings', async ({ page }, info) => {
+  test.setTimeout(120_000);
+  for (const colorScheme of ['light', 'dark'] as const) for (const [name, path] of [['projects', '/projects'], ['map', '/map'], ['project', '/project/bupt-xitucheng'], ['open-place', '/place?name=Central+Park&full=Central+Park,+New+York&lat=40.7829&lng=-73.9654'], ['upload', '/upload'], ['join', '/join'], ['rules', '/rules']] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.goto(path);
+    await expect(page.locator('main h1')).toBeVisible();
+    await page.waitForLoadState('networkidle').catch(() => {});
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), `${name} ${colorScheme}`).toBe('rgb(247, 246, 236)');
+    await page.screenshot({ path: `live-pictures/${info.project.name}-${colorScheme}-${name}.jpg`, type: 'jpeg', quality: 60, scale: 'css' });
+  }
+});
