@@ -96,7 +96,7 @@ test('the main pages, photographed in both settings', async ({ page }, info) => 
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.goto(path);
     await expect(page.locator('main h1')).toBeVisible();
-    await page.waitForLoadState('networkidle').catch(() => {});
+    await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => {});
     expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), `${name} ${colorScheme}`).toBe('rgb(247, 246, 236)');
     await page.screenshot({ path: `live-pictures/${info.project.name}-${colorScheme}-${name}.jpg`, type: 'jpeg', quality: 60, scale: 'css' });
   }
