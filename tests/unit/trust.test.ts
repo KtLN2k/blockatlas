@@ -44,7 +44,7 @@ it('homes and schools are pinned to their area only', async () => {
   expect(toArea({ lat: 50.08741, lng: -14.42128 })).toEqual({ lat: 50.09, lng: -14.42 });
   expect(isArea(50.09, -14.42)).toBe(true);
   expect(isArea(50.0874, 14.4212)).toBe(false);
-  for (const id of ['shenzhen-middle-school', 'sofia-applied-arts']) { const p = seedProjects.find((x) => x.id === id)!; expect(isArea(p.lat, p.lng), id).toBe(true); }
+  for (const id of ['shenzhen-middle-school', 'sofia-applied-arts']) { const p = seedProjects.find((x) => x.id === id)!; expect(isArea(p.lat, p.lng), id).toBe(true); expect(p.osm, id).toBeUndefined(); expect(p.story, id).not.toMatch(/street|boulevard|avenue|road/i); }
 });
 it('a download says what it is and what it takes', () => {
   const facts = (name: string, game = 'Minecraft Java', version?: string) => fileFacts({ world: { name, bytes: 5_000_000 }, game, version })!;
