@@ -2,12 +2,34 @@
 // which is free and holds files up to 25 MB.
 import type { Env } from './http';
 import { MIN_SHOT } from '../src/data/projects';
+import { useLimit } from './ratelimit';
 
 const MB = 1024 * 1024;
 export const MAX_IMAGE = 3 * MB;
 export const maxWorld = (env: Env): number => (env.FILES ? 50 : 20) * MB;
 export const canStore = (env: Env): boolean => !!(env.FILES || env.FILES_KV);
 
+/** The free storage holds 1 GB and takes 1,000 new files a day. Stop before that, so backups always fit. */
+export const FREE = { bytes: 900 * MB, filesPerDay: 800 };
+export async function noRoom(env: Env, bytes: number): Promise<string | null> {
+  if (env.FILES) return null;
+  const { used } = (await env.DB!.prepare('SELECT (SELECT COALESCE(SUM(bytes), 0) FROM images) + (SELECT COALESCE(SUM(bytes), 0) FROM worlds) AS used').first<{ used: number }>())!;
+  if (used + bytes > FREE.bytes) return 'Our storage is full right now. Please try again in a few days.';
+  if (await useLimit(env.DB, { name: 'files', max: FREE.filesPerDay, windowSec: 86_400 }, '*')) return 'We have received all the files we can take today. Please continue tomorrow.';
+  return null;
+}
+export const sha256Hex = async (b: Uint8Array<ArrayBuffer>): Promise<string> =>
+  [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map((x) => x.toString(16).padStart(2, '0')).join('');
+
+/** Stores a file and its row together: when the row is refused, the file goes too. */
+export async function keepFile(env: Env, key: string, body: ArrayBuffer | Uint8Array, addRow: () => Promise<unknown>): Promise<boolean> {
+  await putFile(env, key, body);
+  try {
+    if (await addRow()) return true;
+  } catch (err) { await deleteFiles(env, [key]); throw err; }
+  await deleteFiles(env, [key]);
+  return false;
+}
 export async function putFile(env: Env, key: string, body: ArrayBuffer | Uint8Array): Promise<void> {
   if (env.FILES) await env.FILES.put(key, body);
   else if (env.FILES_KV) await env.FILES_KV.put(key, body);

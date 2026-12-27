@@ -41,6 +41,8 @@ describe('world files', () => {
     ['a Windows path', 'w.zip', zip(['level.dat', 'C:\\x.txt']), 'unsafe'], ['no world', 'w.zip', zip(['photo.png']), 'no Minecraft world'], ['a world without blocks', 'w.zip', zip(['level.dat', 'icon.png']), 'no Minecraft world'], ['a world of another game', 'w.zip', zip(['world/map.sqlite', 'world/world.mt']), 'no Minecraft world'],
     ['compressed text called a schematic', 'b.schem', new Uint8Array(gzipSync('hello '.repeat(50))), 'schematic'], ['half a schematic', 'b.schem', new Uint8Array([0x1f, 0x8b, 8, 0]), 'schematic'],
     ['a zip bomb', 'w.zip', zip(['level.dat', 'a'], 0x7fffffff), '2 GB'], ['a renamed program', 'w.zip', new Uint8Array(Buffer.from('MZ' + 'x'.repeat(99))), 'zip'],
+    ['a zip with a password', 'w.zip', zip(['level.dat', 'region/r.0.0.mca'], 5, 'locked'), 'password'], ['a zip with links', 'w.zip', zip(['level.dat', 'region/r.0.0.mca'], 5, 'link'), 'links'],
+    ['a zip that names its files twice', 'w.zip', zip(['level.dat', 'region/r.0.0.mca'], 5, 'two names'), 'damaged'], ['an archive inside', 'w.zip', zip(['level.dat', 'region/r.0.0.mca', 'more.rar']), 'do not allow'],
     ['a renamed schematic', 'w.schem', zip(['level.dat']), 'schematic'], ['another type', 'w.exe', zip(['level.dat']), 'can be'], ['a damaged zip', 'w.zip', zip(['level.dat']).slice(0, 50), 'damaged'],
   ])('refuse %s', async (_, name, bytes, words) => { expect(await worldProblem(name, bytes as Uint8Array<ArrayBuffer>)).toContain(words); });
   it('get a harmless name', () => {

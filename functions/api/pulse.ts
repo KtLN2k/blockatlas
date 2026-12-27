@@ -3,7 +3,7 @@ import { nightly } from '../../server/nightly';
 import { clientIp, useLimit } from '../../server/ratelimit';
 
 let looked = 0;
-const PAGES = ['home', 'projects', 'map', 'place', 'project', 'builder', 'upload', 'join', 'privacy', 'terms', 'copyright', 'credits', 'about', 'review', 'missing'];
+const PAGES = ['home', 'projects', 'map', 'place', 'project', 'builder', 'upload', 'join', 'privacy', 'terms', 'copyright', 'credits', 'about', 'contact', 'review', 'missing'];
 
 /** Counts a page view or a page error. No cookie, no visitor, no address. */
 export const onRequestPost: Api = async ({ request, env, waitUntil }) => {

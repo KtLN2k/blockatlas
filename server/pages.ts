@@ -6,7 +6,7 @@ import { BRAND } from '../src/lib/brand';
 import { nameKey } from './profile';
 import { seedProjects } from '../src/data/projects';
 
-export type Meta = { title: string; description: string; image?: string; status?: number; hidden?: boolean };
+export type Meta = { title: string; description: string; image?: string; status?: number; hidden?: boolean; data?: object; download?: { url: string; name: string } };
 type PageEnv = Env & { ASSETS: Fetcher };
 
 const FIXED: Record<string, Meta> = {
@@ -19,9 +19,23 @@ const FIXED: Record<string, Meta> = {
   about: { title: 'About', description: 'The open platform for Minecraft builds of real places: find them on a map, download them, or claim a place nobody has built yet.' },
   credits: { title: 'Credits', description: `The builders and licences behind the Minecraft builds that opened ${BRAND.name}.` },
   copyright: { title: 'Copyright', description: 'How to report work that was used without permission.' },
+  review: { title: 'Review', description: '', hidden: true },
+  contact: { title: 'Contact', description: `Write to the people behind ${BRAND.name}.` },
 };
 const missing: Meta = { title: 'Page not found', description: 'The link may be old or mistyped.', status: 404, hidden: true };
+const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const cut = (s: string, n = 155) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+
+type Build = { title: string; place: string; country: string; lat: number; lng: number; builder: string; story: string; game?: string; image?: string; licence?: string; world?: { url?: string; name: string } };
+/** What a build is, in the words search engines read (schema.org). */
+const buildMeta = (b: Build, origin: string, path: string, description: string): Meta => ({
+  title: b.title, description, image: b.image, ...(b.world?.url ? { download: { url: b.world.url, name: b.world.name } } : {}),
+  data: {
+    '@context': 'https://schema.org', '@type': 'CreativeWork', name: b.title, description, url: origin + path, ...(b.image ? { image: origin + b.image } : {}), ...(b.licence ? { license: origin + b.licence } : {}),
+    creator: { '@type': 'Person', name: b.builder }, isAccessibleForFree: true, material: b.game,
+    contentLocation: { '@type': 'Place', name: `${b.place}, ${b.country}`, geo: { '@type': 'GeoCoordinates', latitude: b.lat, longitude: b.lng } },
+  },
+});
 
 export async function metaFor(env: Env, url: URL): Promise<Meta> {
   const [head, tail] = url.pathname.replace(/^\/|\/$/g, '').split('/');
@@ -34,10 +48,10 @@ export async function metaFor(env: Env, url: URL): Promise<Meta> {
   }
   if (head === 'project' && id) {
     const seed = seedProjects.find((p) => p.id === id);
-    if (seed) return { title: seed.title, description: cut(`${seed.place}, ${seed.country}, built in Minecraft. ${seed.story}`), image: `/builds/${id}.jpg` };
+    if (seed) return buildMeta({ ...seed, image: `/builds/${id}.jpg`, licence: seed.credit?.licenceFile }, url.origin, `/project/${id}`, cut(`${seed.place}, ${seed.country}, built in Minecraft. ${seed.story}`));
     // Not public, or saved in the visitor's own browser: the page itself decides what to show.
     const p = env.DB && (await listProjects(env.DB, null, `${PUBLIC} AND p.id = ?2`, [id], 'p.id', 1))[0];
-    return p ? { title: String(p.title), description: cut(`${p.place}, ${p.country}, by ${p.builder}. ${p.story}`), image: p.images[0] } : { ...missing, title: 'Project' };
+    return p ? buildMeta({ ...(p as unknown as Build), image: p.images[0] }, url.origin, `/project/${encodeURIComponent(id)}`, cut(`${p.place}, ${p.country}, by ${p.builder}. ${p.story}`)) : { ...missing, title: 'Project' };
   }
   if (head === 'builder' && id) {
     const people = seedProjects.find((p) => p.builder === id)?.credit?.people;
@@ -62,8 +76,14 @@ export async function page(request: Request, env: PageEnv): Promise<Response> {
     .on('meta[property="og:url"]', set(url.origin + url.pathname))
     .on('link[rel="canonical"]', { element(e) { e.setAttribute('href', url.origin + url.pathname); } });
   if (meta.description) out = out.on('meta[name="description"]', set(meta.description)).on('meta[property="og:description"]', set(meta.description));
-  if (meta.image) out = out.on('meta[property="og:image"]', set(url.origin + meta.image));
+  if (meta.image) out = out.on('meta[property="og:image"]', set(url.origin + meta.image)).on('meta[property="og:image:width"], meta[property="og:image:height"]', { element(e) { e.remove(); } });
   if (meta.hidden) out = out.on('head', { element(e) { e.append('<meta name="robots" content="noindex">', { html: true }); } });
+  if (meta.data) out = out.on('head', { element(e) { e.append(`<script type="application/ld+json">${JSON.stringify(meta.data).replace(/</g, '\\u003c')}</script>`, { html: true }); } });
+  // Whoever has scripts switched off still reads what the page is about.
+  if (meta.description) out = out.on('noscript', { element(e) {
+    const p = (html: string) => `<p style="font:18px/1.6 system-ui;padding:0 20px;text-align:center">${html}</p>`;
+    e.setInnerContent(`<h1 style="font:700 28px/1.3 system-ui;padding:40px 20px 0;text-align:center">${escape(meta.title)}</h1>${p(escape(meta.description))}${meta.download ? p(`<a href="${escape(meta.download.url)}">Download ${escape(meta.download.name)}</a>`) : ''}${p(`${BRAND.name} needs JavaScript to show the map and the projects.`)}`, { html: true });
+  } });
   const res = out.transform(new Response(shell.body, shell));
   return new Response(res.body, { status: meta.status ?? 200, headers: { ...Object.fromEntries(shell.headers), 'cache-control': 'public, max-age=0, must-revalidate' } });
 }

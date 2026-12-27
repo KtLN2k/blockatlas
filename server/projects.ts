@@ -56,6 +56,12 @@ export const PUBLIC = "p.status = 'published' AND u.status = 'active' AND EXISTS
 /** A build is complete with a screenshot and a download. */
 export const COMPLETE = 'EXISTS (SELECT 1 FROM images WHERE project_id = projects.id) AND EXISTS (SELECT 1 FROM worlds WHERE project_id = projects.id)';
 
+/** The public list, stored for half a minute so that a crowd does not wear out the database. */
+export const LIST_SECONDS = 30;
+export const listKey = (request: Request) => new Request(new URL('/api/projects', request.url));
+export const listCache = () => (caches as unknown as { default: Cache }).default;
+export const forgetList = (request: Request) => listCache().delete(listKey(request)).catch(() => false);
+
 export async function fileKeys(db: D1Database, column: 'id' | 'user_id', value: string): Promise<string[]> {
   const { results } = await db.prepare(`SELECT 'image/' || i.id AS k FROM images i JOIN projects p ON p.id = i.project_id WHERE p.${column} = ?1
     UNION ALL SELECT 'world/' || w.id FROM worlds w JOIN projects p ON p.id = w.project_id WHERE p.${column} = ?1`).bind(value).all<{ k: string }>();

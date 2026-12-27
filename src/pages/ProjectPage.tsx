@@ -34,7 +34,7 @@ export default function ProjectPage({ id }: { id: string }) {
   useEffect(() => { if (p) document.title = `${p.title} · ${BRAND.name}`; }, [p?.title]);
   if (!p) return state === 'loading'
     ? <section className="wrap page"><p className="hint" role="status">Opening the project…</p></section>
-    : <section className="wrap page empty-page"><h1>{state === 'missing' ? 'We can’t find that project.' : 'We can’t load this right now.'}</h1><p className="lede">{state === 'missing' ? 'It may have been removed, or it was saved in another browser.' : 'Check your connection and try again.'}</p><a className="btn dark" {...link('projects')}>Browse projects</a></section>;
+    : <section className="wrap page empty-page"><h1>{state === 'missing' ? 'We can’t find that project.' : 'We can’t load this right now.'}</h1><p className="lede">{state === 'missing' ? 'It may have been removed, or it was saved in another browser.' : 'Check your connection and try again.'}</p><div className="actions center">{state === 'offline' && <button type="button" className="btn dark" onClick={() => window.location.reload()}>Try again</button>}<a className={`btn ${state === 'offline' ? 'light' : 'dark'}`} {...link('projects')}>Browse projects</a></div></section>;
 
   const more = projects.filter((x) => x.builder === p.builder && x.id !== p.id).slice(0, 3);
   const facts = [['Real place', `${p.place}, ${p.country}`], ['Coordinates', `${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`], ['Built in', p.game], ['Saved in version', p.version], ['Scale', p.scale]].filter((f): f is [string, string] => !!f[1]);
@@ -44,7 +44,7 @@ export default function ProjectPage({ id }: { id: string }) {
   return (
     <section className="wrap page">
       <a className="back" {...link('projects')}><Icon name="back" size={16} /> All projects</a>
-      {p.status && p.status !== 'published' && <div className="notice"><p><b>{STATE[p.status]}.</b> {p.note || 'Only you and our reviewers can see this page.'}</p></div>}
+      {p.status && p.status !== 'published' && <div className="notice"><p><b>{STATE[p.status]}.</b> {p.note || 'Only you and our reviewers can see this page.'}</p>{p.mine && (p.status === 'rejected' || p.status === 'draft') && <a className="btn dark small" {...link(`upload?edit=${encodeURIComponent(p.id)}`)}>Change it and send again</a>}</div>}
       {onlyHere && <div className="notice"><p>A draft, saved in this browser only. Nobody else can see it.</p><button type="button" className="btn light small" onClick={() => { removeLocal(p.id); go('projects'); }}>Delete</button></div>}
       <div className="project">
         <div className="gallery">

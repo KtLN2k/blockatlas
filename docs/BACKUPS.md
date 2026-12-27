@@ -10,5 +10,8 @@
   7 days: `npx wrangler d1 time-travel restore voxely --timestamp=...`
 - **To restore a nightly copy,** follow the steps at the top of `tools/restore.mjs`.
 
+**If something fails,** GitHub sends an email: *Daily backup* when the copy could not
+be made, *Is the site up* when the last copy is more than two days old.
+
 Not covered: the pictures and world files themselves are stored once. All copies
 live in the same Cloudflare account, so download one now and then.

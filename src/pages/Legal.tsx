@@ -5,8 +5,7 @@ import { BRAND } from '../lib/brand';
 import { useMe } from '../lib/me';
 import { link } from '../lib/router';
 
-const CONTACT = 'https://github.com/KtLN2k/blockatlas/issues';
-const Contact = () => <a href={CONTACT} target="_blank" rel="noreferrer">our public contact page</a>;
+const Contact = () => <a {...link('contact')}>our contact page</a>;
 const Page = ({ title, undated, children }: { title: string; undated?: boolean; children: ReactNode }) => (
   <article className="wrap page"><Eyebrow>{BRAND.name}</Eyebrow><h1>{title}</h1><div className="prose">{!undated && <p>Last changed 27 December 2026.</p>}{children}</div></article>
 );
@@ -19,22 +18,34 @@ const Privacy = () => (
       <li><b>If you sign in:</b> the number Google gives us for your account, and the builder name, text, town and colour you choose. We compare your email address once when you sign in, to recognise the site’s owner, and do not store it.</li>
       <li><b>If you upload:</b> your project, screenshots and world or schematic file. We remove hidden details such as camera data and GPS position from pictures.</li>
       <li><b>If you report a project:</b> what you write and any contact details you add. Only our reviewers see them.</li>
+      <li><b>If you write to us:</b> your message and any contact details you add. Only the owner of the site sees them.</li>
+    </ul>
+    <h2>Why we may keep it</h2>
+    <p>We need your account and uploads to give you the service you asked for. We keep reports, messages, limits and counts because we have a fair interest in a safe site that works. We do not sell data, show advertising or build profiles of people.</p>
+    <h2>How long we keep it</h2>
+    <ul>
+      <li>Your account and places: until you delete them</li>
+      <li>Drafts that were never sent: two days</li>
+      <li>Closed reports and messages: 180 days</li>
+      <li>The list of review decisions, which holds only internal numbers: two years</li>
+      <li>Backups: 30 days</li>
     </ul>
     <h2>Cookies and browser storage</h2>
     <p>One cookie keeps you signed in, for up to 30 days. A second one lasts ten minutes while you sign in. Your browser may also remember a profile or places you saved before signing in.</p>
     <h2>Limits against abuse</h2>
     <p>To stop floods of requests we count them with a scrambled form of your internet address. The key that scrambles it changes every day, and the counts are cleared after about a day. We never store the address itself.</p>
     <h2>Counting visits</h2>
-    <p>We count how often each kind of page is opened per day, and errors that pages run into. The counts hold no address, cookie or anything else about you.</p>
+    <p>We count how often each kind of page is opened per day, and errors that pages or our server run into. The counts hold no address, cookie or anything else about you.</p>
     <h2>Who else is involved</h2>
     <ul>
       <li><b>Cloudflare</b> runs our servers and stores the data.</li>
       <li><b>Google</b> handles sign-in, if you choose it.</li>
       <li><b>OpenStreetMap</b> serves the map pictures directly to your browser, so it sees your internet address on pages with a map. Place searches go through our server, without your address.</li>
+      <li><b>VirusTotal</b> may be asked by a reviewer whether an uploaded file is known to be harmful. Only the file’s fingerprint is looked up, never the file or your name.</li>
     </ul>
     <h2>Your choices</h2>
-    <p>You can change your profile or delete your account at any time on the <a {...link('join')}>Join page</a>. Deleting removes your profile, projects, pictures and world files. Copies in backups are gone within 30 days.</p>
-    <p>For questions, or to ask for a copy of your data, use <Contact />. It is public, so leave out private details.</p>
+    <p>You can change your profile, download your data or delete your account at any time on the <a {...link('join')}>Join page</a>. Deleting removes your profile, projects, pictures and world files. Copies in backups are gone within 30 days, and a picture can stay in a nearby cache for up to two hours.</p>
+    <p>To ask a question, correct something or object, use <Contact />. You can also complain to the data protection authority where you live.</p>
   </Page>
 );
 
@@ -76,13 +87,13 @@ const Copyright = () => (
       <li>that you believe in good faith the use is not allowed by you or by the law, and that what you wrote is true</li>
       <li>your full name, as a signature</li>
     </ul>
-    <p>The contact details you leave are visible only to our reviewers.</p>
+    <p>The contact details you leave are visible only to our reviewers. Please report honestly: knowingly false claims can have legal consequences.</p>
     <h2>What happens next</h2>
     <p>If the report holds up, we remove the project with its pictures and world file, and its builder sees why. Builders who do this repeatedly lose their account.</p>
     <h2>If your work was removed by mistake</h2>
-    <p>Write to us through <Contact /> and say which project it was, and why you may use the work. It is public, so leave out private details.</p>
+    <p>Write to us through <Contact /> and say which project it was, why you may use the work, and how we can reach you. We may pass your answer on to the person who reported it.</p>
     <h2>Builds we added ourselves</h2>
-    <p>{BRAND.name} opened with a few Minecraft builds that their builders had published under open licences. The <a {...link('credits')}>credits</a> name them. If one is yours and you want it changed or taken down, tell us and we will do it.</p>
+    <p>{BRAND.name} opened with a few Minecraft builds that their builders had published under open licences. The <a {...link('credits')}>credits</a> name them. If one is yours and you want it changed or taken down, tell us through <Contact /> and we will do it.</p>
   </Page>
 );
 

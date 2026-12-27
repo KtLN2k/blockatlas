@@ -1,16 +1,21 @@
 import { fail, json, readJson, type Api } from '../../../server/http';
 import { canStore, deleteFiles } from '../../../server/files';
-import { checkProject, listProjects, newId, PUBLIC } from '../../../server/projects';
-import { useLimit } from '../../../server/ratelimit';
+import { checkProject, LIST_SECONDS, listCache, listKey, listProjects, newId, PUBLIC } from '../../../server/projects';
+import { clientIp, useLimit } from '../../../server/ratelimit';
 
 /** The newest thousand projects, or with ?near=lat,lng every one within about 50 km. */
-export const onRequestGet: Api = async ({ request, env, data }) => {
+export const onRequestGet: Api = async ({ request, env, data, waitUntil }) => {
   if (!env.DB) return json({ projects: [] });
   const near = new URL(request.url).searchParams.get('near');
   if (near === null) {
+    const stored = data.user ? undefined : await listCache().match(listKey(request));
+    if (stored) return new Response(stored.body, { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
     const list = await listProjects(env.DB, data.user, PUBLIC, [], 'p.published_at DESC', 1000);
-    return json({ projects: list.map((p) => ({ ...p, story: shorten(String(p.story)) })) });
+    const projects = list.map((p) => ({ ...p, story: shorten(String(p.story)) }));
+    if (!data.user) waitUntil(listCache().put(listKey(request), json({ projects }, 200, { 'cache-control': `public, max-age=${LIST_SECONDS}` })));
+    return json({ projects });
   }
+  if (await useLimit(undefined, { name: 'near', max: 60, windowSec: 60 }, clientIp(request))) return fail('Too many searches. Please wait a moment.', 429);
   const [lat, lng] = near.split(',').map((n) => (n.trim() ? Number(n) : NaN));
   if (!(Math.abs(lat) <= 90) || !(Math.abs(lng) <= 180)) return fail('The coordinates are not valid.', 400);
   const dLat = 0.45;

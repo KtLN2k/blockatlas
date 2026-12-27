@@ -3,7 +3,7 @@
 import { deleteFiles } from './files';
 import type { Env } from './http';
 
-const TABLES = ['users', 'projects', 'images', 'worlds', 'likes', 'reports', 'review_log', 'page_counts', 'page_errors'];
+const TABLES = ['users', 'projects', 'images', 'worlds', 'likes', 'reports', 'messages', 'review_log', 'page_counts', 'page_errors'];
 const PAGE = 1000;
 const HOUR = 3_600_000;
 type Row = Record<string, string | number | null>;
@@ -37,6 +37,9 @@ export async function tidy(env: Env, now = Date.now()) {
     db.prepare("DELETE FROM daily_salts WHERE day < date('now', '-1 day')"),
     db.prepare("DELETE FROM geocode_cache WHERE created_at < datetime('now', '-30 days')"),
     db.prepare("DELETE FROM page_errors WHERE day < date('now', '-30 days')"),
+    db.prepare("DELETE FROM reports WHERE status = 'closed' AND COALESCE(closed_at, created_at) < datetime('now', '-180 days')"),
+    db.prepare("DELETE FROM messages WHERE status = 'closed' AND closed_at < datetime('now', '-180 days')"),
+    db.prepare("DELETE FROM review_log WHERE created_at < datetime('now', '-730 days')"),
     db.prepare(`DELETE FROM projects AS p WHERE ${stale}`),
   ]);
   await deleteFiles(env, results.map((r) => r.k));

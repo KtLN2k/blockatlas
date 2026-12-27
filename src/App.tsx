@@ -22,11 +22,12 @@ const UploadPage = lazy(() => import('./pages/UploadPage'));
 const JoinPage = lazy(() => import('./pages/JoinPage'));
 const ReviewPage = lazy(() => import('./pages/ReviewPage'));
 const BuilderPage = lazy(() => import('./pages/BuilderPage'));
+const ContactPage = lazy(() => import('./pages/ContactPage'));
 const Legal = lazy(() => import('./pages/Legal'));
 
 const NAV = [['home', '', 'Home'], ['projects', 'projects', 'Projects'], ['map', 'map', 'Map'], ['upload', 'upload', 'Upload'], ['join', 'join', 'Join']] as const;
 
-function Header({ page, name }: { page: Route['page']; name: string | null }) {
+function Header({ page, name, waiting }: { page: Route['page']; name: string | null; waiting: number }) {
   return (
     <header className="site-header">
       <div className="wrap">
@@ -35,7 +36,7 @@ function Header({ page, name }: { page: Route['page']; name: string | null }) {
           <span><Wordmark /><small>{BRAND.tagline}</small></span>
         </a>
         <nav aria-label="Main">
-          {NAV.map(([id, path, label]) => <a key={id} className={page === id ? 'active' : ''} aria-current={page === id ? 'page' : undefined} {...link(path)}>{id === 'join' && name ? 'Me' : label}</a>)}
+          {NAV.map(([id, path, label]) => <a key={id} className={page === id ? 'active' : ''} aria-current={page === id ? 'page' : undefined} {...link(path)}>{id === 'join' && name ? 'Me' : label}{id === 'join' && waiting > 0 && <b className="count">{waiting}<span className="sr-only"> waiting for review</span></b>}</a>)}
         </nav>
         <a className="btn dark small header-cta" {...link('upload')}>Upload a build <Icon name="arrow" size={16} /></a>
       </div>
@@ -46,14 +47,14 @@ function Header({ page, name }: { page: Route['page']; name: string | null }) {
 export default function App() {
   const location = useLocation();
   const route = useMemo(() => { const url = new URL(location, window.location.origin); return parse(url.pathname, url.search); }, [location]);
-  const { me } = useMe();
+  const { me, waiting } = useMe();
   const { projects, loading, offline, reload, saveLocal } = useProjects();
   const [profile, setProfile] = useState(loadProfile);
   const [claim, setClaim] = useState<PlaceResult | null>(null);
 
   useEffect(() => {
     const p = route.page === 'project' ? projects.find((x) => x.id === route.id) : undefined;
-    const title = { home: BRAND.tagline, projects: 'Projects', map: 'World map', upload: 'Upload', join: 'Join', privacy: 'Privacy', terms: 'Terms', copyright: 'Copyright', credits: 'Credits', about: 'About', review: 'Review', missing: 'Page not found', project: p?.title ?? 'Project', builder: route.page === 'builder' ? route.name : '', place: route.page === 'place' ? route.place.name : '' }[route.page];
+    const title = { home: BRAND.tagline, projects: 'Projects', map: 'World map', upload: 'Upload', join: 'Join', privacy: 'Privacy', terms: 'Terms', copyright: 'Copyright', credits: 'Credits', about: 'About', contact: 'Contact', review: 'Review', missing: 'Page not found', project: p?.title ?? 'Project', builder: route.page === 'builder' ? route.name : '', place: route.page === 'place' ? route.place.name : '' }[route.page];
     document.title = route.page === 'home' ? `${BRAND.name}: ${title}` : `${title} · ${BRAND.name}`;
   }, [route, projects]);
 
@@ -71,17 +72,17 @@ export default function App() {
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
-      <Header page={route.page} name={me?.name ?? null} />
+      <Header page={route.page} name={me?.name ?? null} waiting={waiting} />
       <main id="main" ref={main} tabIndex={-1}>
         <ErrorBoundary key={route.page === 'place' ? location : location.split('?')[0]}><Suspense fallback={<div className="wrap page"><p className="hint" role="status">One moment…</p></div>}>
         {route.page === 'home' && <Home projects={projects} />}
         {route.page === 'projects' && <Projects projects={projects} loading={loading} offline={offline} />}
-        {route.page === 'map' && <MapPage projects={projects} loading={loading} />}
-        {route.page === 'place' && <PlacePage place={route.place} projects={projects} loading={loading} onClaim={(p) => { setClaim(p); go('upload'); }} />}
+        {route.page === 'map' && <MapPage projects={projects} loading={loading} offline={offline} />}
+        {route.page === 'place' && <PlacePage place={route.place} projects={projects} loading={loading} offline={offline} onClaim={(p) => { setClaim(p); go('upload'); }} />}
         {route.page === 'project' && <ProjectPage key={route.id} id={route.id} />}
         {route.page === 'builder' && <BuilderPage name={route.name} profile={profile} projects={projects} />}
         {route.page === 'upload' && (
-          <UploadPage profile={profile} claim={claim} onPublished={() => { setClaim(null); void reload(); }} onLocal={(p) => {
+          <UploadPage key={route.edit ?? 'new'} edit={route.edit} profile={profile} claim={claim} onPublished={() => { setClaim(null); void reload(); }} onLocal={(p) => {
             if (!saveLocal(p)) return 'This browser has no room left. Remove a screenshot and try again.';
             setClaim(null);
             go(`project/${p.id}`);
@@ -90,6 +91,7 @@ export default function App() {
         )}
         {route.page === 'join' && <JoinPage profile={profile} count={projects.filter((p) => p.mine).length} onSave={(p) => { setProfile(p); saveProfile(p); }}><MyPlaces /></JoinPage>}
         {route.page === 'review' && <ReviewPage />}
+        {route.page === 'contact' && <ContactPage />}
         {(route.page === 'privacy' || route.page === 'terms' || route.page === 'copyright' || route.page === 'credits' || route.page === 'about') && <Legal page={route.page} />}
         {route.page === 'missing' && (
           <section className="wrap page empty-page"><meta name="robots" content="noindex" /><h1>This page is still an empty plot.</h1><p className="lede">The link may be old or mistyped.</p><a className="btn dark" {...link('')}>Back to the home page</a></section>

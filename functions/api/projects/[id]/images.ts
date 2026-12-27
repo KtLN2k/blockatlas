@@ -1,4 +1,4 @@
-import { cleanJpeg, MAX_IMAGE, putFile, readLimited } from '../../../../server/files';
+import { cleanJpeg, keepFile, MAX_IMAGE, noRoom, readLimited } from '../../../../server/files';
 import { fail, json, type Api } from '../../../../server/http';
 import { MAX_SHOTS, MIN_SHOT } from '../../../../src/data/projects';
 import { useLimit } from '../../../../server/ratelimit';
@@ -14,8 +14,15 @@ export const onRequestPost: Api = async ({ request, env, data, params }) => {
   if (!bytes) return fail('This picture is too large.', 413);
   const image = cleanJpeg(bytes);
   if (!image) return fail(`This picture is damaged or too small. A screenshot from Minecraft is at least ${MIN_SHOT.long} by ${MIN_SHOT.short} pixels.`, 415);
+  const full = await noRoom(env, image.data.length);
+  if (full) return fail(full, 503);
   const imageId = crypto.randomUUID();
-  await putFile(env, `image/${imageId}`, image.data);
-  await env.DB.prepare('INSERT INTO images (id, project_id, width, height, bytes, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(imageId, id, image.width, image.height, image.data.length, Date.now()).run();
+  const { DB } = env;
+  // Asked again while saving: the draft may have been sent for review in the meantime,
+  // and nothing may reach a project after a person has looked at it.
+  const kept = await keepFile(env, `image/${imageId}`, image.data, () => DB.prepare(`INSERT INTO images (id, project_id, width, height, bytes, created_at)
+    SELECT ?1, p.id, ?3, ?4, ?5, ?6 FROM projects p WHERE p.id = ?2 AND p.user_id = ?7 AND p.status = 'draft' AND (SELECT COUNT(*) FROM images WHERE project_id = p.id) < ${MAX_SHOTS} RETURNING id`)
+    .bind(imageId, id, image.width, image.height, image.data.length, Date.now(), data.user!.id).first());
+  if (!kept) return fail('This project is no longer a draft, so nothing can be added.', 409);
   return json({ id: imageId }, 201);
 };

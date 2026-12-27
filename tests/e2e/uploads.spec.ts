@@ -22,7 +22,7 @@ async function fillIn(page: Page, title: string, worldPath: string) {
 test('upload, review, publish, download, report and remove', async ({ page, browser, baseURL }, info) => {
   const title = `Central Park ${Date.now().toString(36)}`;
   const worldPath = info.outputPath('park.zip');
-  writeFileSync(worldPath, zip(['Park/level.dat', 'Park/region/r.0.0.mca']));
+  writeFileSync(worldPath, zip([`Park/${randomUUID()}`, 'Park/level.dat', 'Park/region/r.0.0.mca']));
   const builder = await signInAs(page.context());
 
   await fillIn(page, title, worldPath);
@@ -86,6 +86,7 @@ test('upload, review, publish, download, report and remove', async ({ page, brow
   await expect(guest.getByText('Thank you. A person will look at it.')).toBeVisible();
   await desk.goto('/review');
   await desk.locator('.review .panel', { hasText: 'Report: copyright' }).filter({ hasText: title }).getByRole('button', { name: 'Remove the project' }).click();
+  await desk.getByRole('button', { name: 'Yes, remove it' }).click();
   await expect.poll(async () => (await visitor.request.get(`/api/projects/${mine.id}`)).status()).toBe(404);
   expect((await visitor.request.get(shown.world.url)).status()).toBe(404);
   await page.goto('/join');
@@ -113,7 +114,7 @@ test('only real Minecraft files and screenshots get past the form', async ({ pag
 test('the server keeps the same rules when the form is skipped', async ({ browser, baseURL }) => {
   const headers = { origin: baseURL! };
   const c = await browser.newContext({ baseURL });
-  await signInAs(c, 'moderator');
+  await signInAs(c, 'owner');
   const details = { title: 'Half done', place: 'Prague', country: 'Czechia', lat: 50, lng: 14, tag: 'City', game: 'Minecraft Java', scale: '', story: '', ownBuild: true };
   for (const wrong of [{ ownBuild: false }, { ownBuild: undefined }, { game: 'Luanti' }, { game: 'Other voxel game' }]) expect((await c.request.post('/api/projects', { headers, data: { ...details, ...wrong } })).status(), JSON.stringify(wrong)).toBe(400);
   const { id } = await (await c.request.post('/api/projects', { headers, data: details })).json();
@@ -171,7 +172,7 @@ test('only the owner can suspend, and a suspended builder disappears', async ({ 
 test('deleting an account takes its places along', async ({ page, browser, baseURL }, info) => {
   const world = info.outputPath('w.zip');
   writeFileSync(world, zip(['level.dat', 'region/r.0.0.mca']));
-  await signInAs(page.context(), 'moderator');
+  await signInAs(page.context(), 'owner');
   await fillIn(page, 'Short lived', world);
   await page.getByRole('button', { name: 'Send for review' }).click();
   await expect(page.getByRole('heading', { name: 'It’s on the map.' })).toBeVisible();
@@ -183,7 +184,7 @@ test('deleting an account takes its places along', async ({ page, browser, baseU
 test('the area search is exact, also across the date line', async ({ browser, baseURL }) => {
   const headers = { origin: baseURL! };
   const c = await browser.newContext({ baseURL });
-  await signInAs(c, 'moderator');
+  await signInAs(c, 'owner');
   const make = async (title: string, lng: number) => {
     const { id } = await (await c.request.post('/api/projects', { headers, data: { title, place: title, country: 'Fiji', lat: -16.8, lng, tag: 'Nature', game: 'Minecraft Bedrock', scale: '', story: '', ownBuild: true } })).json();
     sql(`INSERT INTO images VALUES ('${randomUUID()}', '${id}', 640, 480, 9, 1); INSERT INTO worlds (project_id, id, name, bytes) VALUES ('${id}', '${randomUUID()}', 'w.zip', 9)`);

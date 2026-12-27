@@ -62,6 +62,14 @@ account, the approval queue and rate limits. Form and server both require at lea
 one screenshot, a file that really holds a Minecraft world or schematic
 (`src/lib/worldfile.ts`), and the builder's confirmation.
 
+Drafts are the only state that accepts files, and the insert itself checks it: nothing
+may reach a project after a person has reviewed it. Only the owner publishes directly.
+Never say a place is unbuilt when the lookup failed.
+
+## Later: servers
+`docs/ARCHITECTURE.md` says how our own servers could plug in. Do not build them
+until Ben asks.
+
 ## Working style
 Small verified steps. Before a pull request run `npm run build`, `npm test` and
 `npm run e2e`. Commit messages in English. Ask Ben before: buying a domain,

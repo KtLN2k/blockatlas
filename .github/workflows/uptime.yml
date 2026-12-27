@@ -1,0 +1,21 @@
+# Asks the live site every four hours whether its database and file storage
+# work. When it fails, GitHub sends an email to the owner of the repository.
+name: Is the site up
+on:
+  schedule:
+    - cron: '37 */4 * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: uptime
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Site, database, files and backup
+        run: |
+          answer=$(curl --fail-with-body --silent --show-error --retry 3 --retry-delay 20 --retry-all-errors --max-time 30 https://blockatlas-k5t.pages.dev/api/health)
+          echo "$answer"
+          if echo "$answer" | grep -q '"backup":"late"'; then echo "The daily backup is more than two days old"; exit 1; fi
+          curl --fail --silent --show-error --output /dev/null --max-time 30 https://blockatlas-k5t.pages.dev/

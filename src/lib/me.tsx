@@ -8,19 +8,21 @@ type Session = {
   open: boolean;
   uploads: boolean;
   maxWorldMb: number;
+  /** For moderators: how many uploads, reports and messages wait for them. */
+  waiting: number;
   setMe: (me: Me | null) => void;
   refresh: () => Promise<void>;
 };
-const Context = createContext<Session>({ me: undefined, open: false, uploads: false, maxWorldMb: 20, setMe: () => {}, refresh: async () => {} });
+const Context = createContext<Session>({ me: undefined, open: false, uploads: false, maxWorldMb: 20, waiting: 0, setMe: () => {}, refresh: async () => {} });
 export const useMe = () => useContext(Context);
 
 export function MeProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
-  const [server, setServer] = useState({ open: false, uploads: false, maxWorldMb: 20 });
+  const [server, setServer] = useState({ open: false, uploads: false, maxWorldMb: 20, waiting: 0 });
   const refresh = useCallback(async () => {
     try {
-      const r = await api<{ user: Me | null; signIn: boolean; uploads: boolean; maxWorldMb: number }>('me');
-      setServer({ open: r.signIn || !!r.user, uploads: r.uploads, maxWorldMb: r.maxWorldMb });
+      const r = await api<{ user: Me | null; signIn: boolean; uploads: boolean; maxWorldMb: number; waiting?: number }>('me');
+      setServer({ open: r.signIn || !!r.user, uploads: r.uploads, maxWorldMb: r.maxWorldMb, waiting: r.waiting ?? 0 });
       setMe(r.user);
     } catch { setMe(null); }
   }, []);

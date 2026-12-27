@@ -1,3 +1,4 @@
+import { readLimited } from './files';
 import type { User } from './session';
 
 export type Env = {
@@ -32,10 +33,10 @@ export const fail = (error: string, status: number, headers?: Record<string, str
 
 export async function readJson(request: Request, maxBytes = 20_000): Promise<Record<string, unknown> | null> {
   if (!request.headers.get('content-type')?.startsWith('application/json')) return null;
-  const text = await request.text();
-  if (text.length > maxBytes) return null;
+  const bytes = await readLimited(request, maxBytes);
+  if (!bytes) return null;
   try {
-    const value: unknown = JSON.parse(text);
+    const value: unknown = JSON.parse(new TextDecoder().decode(bytes));
     return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
   } catch { return null; }
 }
@@ -54,3 +55,15 @@ export const fromOwnSite = (request: Request): boolean => {
   if (request.method === 'GET' || request.method === 'HEAD') return true;
   return request.headers.get('origin') === new URL(request.url).origin;
 };
+
+let noted = { minute: 0, count: 0 };
+/** Writes an error of our own down where the owner sees it, without ids or anything about the visitor. */
+export async function noteError(db: D1Database | undefined, request: Request, err: unknown): Promise<void> {
+  const [, area, name] = new URL(request.url).pathname.split('/');
+  const text = `${request.method} /${area}/${area === 'media' ? '' : name ?? ''} ${err instanceof Error ? err.message : String(err)}`.replace(/\s+/g, ' ').slice(0, 200);
+  console.error('server error', text);
+  const minute = Math.floor(Date.now() / 60_000);
+  noted = noted.minute === minute ? { minute, count: noted.count + 1 } : { minute, count: 1 };
+  if (!db || noted.count > 20) return;
+  await db.prepare("INSERT INTO page_errors VALUES (date('now'), 'server', ?, 1) ON CONFLICT DO UPDATE SET count = count + 1").bind(text).run().catch(() => {});
+}

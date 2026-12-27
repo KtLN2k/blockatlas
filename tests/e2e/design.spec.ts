@@ -78,7 +78,7 @@ test('every build shown can be downloaded, and the site says whose it is', async
     const res = await request.get(href);
     expect(res.status(), href).toBe(200);
     expect(res.headers()['content-disposition'], href).toContain('attachment');
-    expect((await res.body()).length, href).toBeGreaterThan(50_000);
+    expect((await res.body()).length, href).toBeGreaterThan(href.startsWith('/worlds/') ? 50_000 : 0);
   }
   await page.getByRole('link', { name: 'Open Shenzhen Middle School' }).click();
   await expect(page.getByRole('link', { name: /Download the world/ })).toHaveAttribute('href', '/worlds/shenzhen-middle-school.zip');

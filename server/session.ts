@@ -46,3 +46,4 @@ export async function endSession(db: D1Database, request: Request): Promise<stri
   if (token) await db.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(await sha256Url(token)).run();
   return cookie('', 0);
 }
+export const endAllSessions = (db: D1Database, userId: string) => db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userId).run();
