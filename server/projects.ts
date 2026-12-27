@@ -1,10 +1,8 @@
 import { clean, type Env } from './http';
 import { deleteFiles } from './files';
 import type { User } from './session';
+import { GAMES, TAGS } from '../src/data/projects';
 
-export const TAGS = ['Landmark', 'City', 'Village', 'Harbor', 'Hometown', 'Nature', 'Street'];
-export const GAMES = ['Minecraft Java', 'Minecraft Bedrock', 'Luanti', 'Other voxel game'];
-export const MAX_IMAGES = 6;
 export const isModerator = (u: User | null | undefined): boolean => !!u && u.status === 'active' && u.role !== 'builder';
 
 export type ProjectInput = { title: string; place: string; country: string; lat: number; lng: number; osm: string | null; tag: string; game: string; scale: string; story: string };
@@ -13,7 +11,8 @@ export function checkProject(b: Record<string, unknown>): ProjectInput | { error
   if (p.title.length < 3) return { error: 'Give your project a title.' };
   if (!p.place || !p.country) return { error: 'Pick the real place and its country.' };
   if (typeof b.lat !== 'number' || typeof b.lng !== 'number' || !(Math.abs(b.lat) <= 90) || !(Math.abs(b.lng) <= 180)) return { error: 'The coordinates are not valid.' };
-  if (!TAGS.includes(b.tag as string) || !GAMES.includes(b.game as string)) return { error: 'Pick the kind of place and the game.' };
+  if (!TAGS.includes(b.tag as string) || !GAMES.includes(b.game as string)) return { error: 'Pick the kind of place and the edition of Minecraft.' };
+  if (b.ownBuild !== true) return { error: 'Confirm that this is your own Minecraft build, shown in screenshots from the game.' };
   const osm = typeof b.osm === 'string' && /^(node|way|relation)\/\d{1,15}$/.test(b.osm) ? b.osm : null;
   return { ...p, lat: b.lat, lng: b.lng, osm, tag: b.tag as string, game: b.game as string };
 }
@@ -50,9 +49,12 @@ export async function listProjects(db: D1Database, viewer: User | null, where: s
 /** A project the viewer may see: published, their own, or any for a moderator. */
 export async function findProject(db: D1Database, viewer: User | null, id: string) {
   const all = isModerator(viewer) ? 1 : 0;
-  return (await listProjects(db, viewer, `p.id = ?2 AND ((p.status = 'published' AND u.status = 'active') OR p.user_id = ?1 OR ?3 = 1)`, [id, all], 'p.id', 1))[0] ?? null;
+  return (await listProjects(db, viewer, `p.id = ?2 AND ((${PUBLIC}) OR p.user_id = ?1 OR ?3 = 1)`, [id, all], 'p.id', 1))[0] ?? null;
 }
-export const PUBLIC = "p.status = 'published' AND u.status = 'active'";
+/** What everyone may see. A build without a world or schematic to download is never public. */
+export const PUBLIC = "p.status = 'published' AND u.status = 'active' AND EXISTS (SELECT 1 FROM worlds x WHERE x.project_id = p.id)";
+/** A build is complete with a screenshot and a download. */
+export const COMPLETE = 'EXISTS (SELECT 1 FROM images WHERE project_id = projects.id) AND EXISTS (SELECT 1 FROM worlds WHERE project_id = projects.id)';
 
 export async function fileKeys(db: D1Database, column: 'id' | 'user_id', value: string): Promise<string[]> {
   const { results } = await db.prepare(`SELECT 'image/' || i.id AS k FROM images i JOIN projects p ON p.id = i.project_id WHERE p.${column} = ?1

@@ -23,8 +23,8 @@ test('broken and unknown links explain themselves', async ({ page }) => {
 });
 
 test('links from the first version still work', async ({ page }) => {
-  await page.goto('/#/project/jaffa');
-  await expect(page).toHaveURL('/project/jaffa');
+  await page.goto('/#/project/shenzhen-middle-school');
+  await expect(page).toHaveURL('/project/shenzhen-middle-school');
   await page.goto('about:blank');
   await page.goto('/#/place/name=Central+Park&lat=40.78&lng=-73.96');
   await expect(page.getByRole('heading', { level: 1, name: 'Central Park' })).toBeVisible();
@@ -41,14 +41,14 @@ test('search waits for submit and shows an open place', async ({ page }) => {
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await page.getByRole('button', { name: /^Ramat Gan/ }).click();
   await expect(page.getByRole('heading', { name: 'Nobody has built Ramat Gan yet.' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Jaffa Old Port' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'School of Applied Arts' })).toBeVisible();
   expect(calls).toBe(1);
 });
 
 test('a built place shows its build', async ({ page }) => {
-  await page.goto('/place?name=Prague&lat=50.0874&lng=14.4213');
+  await page.goto('/place?name=Shenzhen+Middle+School&lat=22.5556&lng=114.1168');
   await expect(page.getByRole('heading', { name: 'Built here' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Open Prague Castle Hill' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open Shenzhen Middle School' })).toBeVisible();
 });
 
 test('a failed search says so', async ({ page }) => {
@@ -59,7 +59,7 @@ test('a failed search says so', async ({ page }) => {
   await expect(page.getByText('Place search is busy')).toBeVisible();
 });
 
-const PAGES = ['/', '/projects', '/map', '/upload', '/join', '/project/jaffa', '/builder/Voxely', '/privacy', '/terms', '/place?name=Central+Park&lat=40.78&lng=-73.96'];
+const PAGES = ['/', '/projects', '/map', '/upload', '/join', '/project/shenzhen-middle-school', '/builder/FORMS%20team', '/privacy', '/terms', '/credits', '/place?name=Central+Park&lat=40.78&lng=-73.96'];
 for (const width of [320, 390, 768, 1024, 1440]) {
   test(`no page scrolls sideways at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });

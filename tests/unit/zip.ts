@@ -1,5 +1,5 @@
 /** Builds a small uncompressed zip, enough for the checks to read. */
-export function zip(names: string[], unpacked = 5): Uint8Array {
+export function zip(names: string[], unpacked = 5): Uint8Array<ArrayBuffer> {
   const parts: Buffer[] = [];
   const central: Buffer[] = [];
   let at = 0;

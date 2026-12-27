@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { cleanJpeg, readLimited, safeFileName, worldProblem } from '../../server/files';
+import { gzipSync } from 'node:zlib';
+import { cleanJpeg, readLimited, safeFileName } from '../../server/files';
+import { worldProblem } from '../../src/lib/worldfile';
 import { zip } from './zip';
 
 const photo = new Uint8Array(readFileSync('tests/unit/with-gps.jpg'));
@@ -25,19 +27,22 @@ describe('pictures', () => {
 });
 
 describe('world files', () => {
-  it('accept real shapes', () => {
-    expect(worldProblem('w.zip', zip(['My World/level.dat', 'My World/region/r.0.0.mca']))).toBeNull();
-    expect(worldProblem('w.mcworld', zip(['level.dat', 'db/000005.ldb']))).toBeNull();
-    expect(worldProblem('w.zip', zip(['world/map.sqlite']))).toBeNull();
-    expect(worldProblem('b.schem', new Uint8Array([0x1f, 0x8b, 8, 0]))).toBeNull();
+  const nbt = (...names: string[]) => new Uint8Array(gzipSync(Buffer.concat([Buffer.from([10, 0, 0]), ...names.map((n) => Buffer.concat([Buffer.from([2, 0, n.length]), Buffer.from(n), Buffer.alloc(2)]))])));
+  it('accept real shapes', async () => {
+    expect(await worldProblem('w.zip', zip(['My World/level.dat', 'My World/region/r.0.0.mca']))).toBeNull();
+    expect(await worldProblem('w.zip', zip(['W/level.dat', 'W/dimensions/minecraft/overworld/region/r.0.0.mca']))).toBeNull();
+    expect(await worldProblem('w.mcworld', zip(['level.dat', 'db/000005.ldb']))).toBeNull();
+    expect(await worldProblem('b.schem', nbt('Version', 'Width'))).toBeNull();
+    expect(await worldProblem('b.litematic', nbt('Regions'))).toBeNull();
   });
   it.each([
     ['a program inside', 'w.zip', zip(['level.dat', 'mods/run.EXE']), 'do not allow'], ['a mod inside', 'w.zip', zip(['level.dat', 'x.jar']), 'do not allow'],
     ['a path that climbs out', 'w.zip', zip(['level.dat', '../../etc/passwd']), 'unsafe'], ['an absolute path', 'w.zip', zip(['level.dat', '/etc/passwd']), 'unsafe'],
-    ['a Windows path', 'w.zip', zip(['level.dat', 'C:\\x.txt']), 'unsafe'], ['no world', 'w.zip', zip(['photo.png']), 'no world'],
+    ['a Windows path', 'w.zip', zip(['level.dat', 'C:\\x.txt']), 'unsafe'], ['no world', 'w.zip', zip(['photo.png']), 'no Minecraft world'], ['a world without blocks', 'w.zip', zip(['level.dat', 'icon.png']), 'no Minecraft world'], ['a world of another game', 'w.zip', zip(['world/map.sqlite', 'world/world.mt']), 'no Minecraft world'],
+    ['compressed text called a schematic', 'b.schem', new Uint8Array(gzipSync('hello '.repeat(50))), 'schematic'], ['half a schematic', 'b.schem', new Uint8Array([0x1f, 0x8b, 8, 0]), 'schematic'],
     ['a zip bomb', 'w.zip', zip(['level.dat', 'a'], 0x7fffffff), '2 GB'], ['a renamed program', 'w.zip', new Uint8Array(Buffer.from('MZ' + 'x'.repeat(99))), 'zip'],
     ['a renamed schematic', 'w.schem', zip(['level.dat']), 'schematic'], ['another type', 'w.exe', zip(['level.dat']), 'can be'], ['a damaged zip', 'w.zip', zip(['level.dat']).slice(0, 50), 'damaged'],
-  ])('refuse %s', (_, name, bytes, words) => { expect(worldProblem(name, bytes)).toContain(words); });
+  ])('refuse %s', async (_, name, bytes, words) => { expect(await worldProblem(name, bytes as Uint8Array<ArrayBuffer>)).toContain(words); });
   it('get a harmless name', () => {
     expect(safeFileName('My "World"\r\nX-Evil: 1.zip')).toMatch(/^[\w.-]+\.zip$/);
     expect(safeFileName('../../a.zip')).toBe('a.zip');

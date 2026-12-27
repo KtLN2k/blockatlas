@@ -16,7 +16,8 @@ function Pending({ p, act }: { p: Project; act: (body: object) => Promise<void> 
       <div><h2>{p.title}</h2><p className="hint">{p.place}, {p.country} · by {p.builder} · {p.game} · <a target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=16/${p.lat}/${p.lng}`}>see the spot</a></p></div>
       <div className="shots">{p.images?.map((src, i) => <a key={src} href={src} target="_blank" rel="noreferrer"><img src={src} alt={`Screenshot ${i + 1} of ${p.title}`} /></a>)}</div>
       {p.story && <p>{p.story}</p>}
-      {p.world && <div className="file-row"><span>{p.world.name} ({size(p.world.bytes)})</span><a className="btn light small" href={p.world.url}><Icon name="download" size={16} /> Download</a></div>}
+      <p className="hint">Publish only if the pictures were taken inside Minecraft, show this build, and the file opens in the game. No renders, drawings or edited pictures.</p>
+      {p.world && <div className="file-row"><span>{p.world.name} ({size(p.world.bytes)})</span><a className="btn light small" href={p.world.url!}><Icon name="download" size={16} /> Download</a></div>}
       <label>Message to the builder, if it needs changes<textarea value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} /></label>
       <div className="actions"><button type="button" className="btn dark small" onClick={() => void act({ action: 'publish', id: p.id })}>Publish</button><button type="button" className="btn light small" disabled={!note.trim()} onClick={() => void act({ action: 'reject', id: p.id, note })}>Ask for changes</button></div>
     </article>

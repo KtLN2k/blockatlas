@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Project } from '../data/projects';
 import LazyMap from '../components/LazyMap';
 import { ProjectCard } from '../components/ProjectCard';
-import { Art, Eyebrow, Icon } from '../components/ui';
+import { Eyebrow, Icon } from '../components/ui';
 import { api } from '../lib/api';
 import { lookAround, type PlaceResult } from '../lib/geo';
 import { go, link } from '../lib/router';
@@ -25,10 +25,10 @@ export default function PlacePage({ place, projects, loading, onClaim }: { place
         <><h2 className="mid">Built here</h2><div className="cards">{exact.map((p) => <ProjectCard key={p.id} p={p} />)}</div></>
       ) : (
         <div className="open-plot">
-          <Art name="plot" small={500} large={1000} sizes="(max-width: 700px) 80vw, 420px" alt="An empty voxel plot marked with a flag" />
+          <div className="plot" aria-hidden="true"><Icon name="pin" size={54} /></div>
           <div>
             <h2>Nobody has built {place.name} yet.</h2>
-            <p>This plot is empty. Build it in your voxel game, upload your screenshots, and it carries your name.</p>
+            <p>This spot is open. Build it in Minecraft, upload your screenshots and the world, and it carries your name.</p>
             <div className="actions">
               <button type="button" className="btn dark" onClick={() => onClaim(place)}>Build this place <Icon name="arrow" /></button>
               <a className="btn light" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lng}#map=16/${place.lat}/${place.lng}`}>Study the real place <Icon name="out" size={16} /></a>

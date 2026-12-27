@@ -26,7 +26,7 @@ test('from the home page to an open place, and on to building it', async ({ page
 test('buttons are large enough for a finger', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'phones only');
   await page.route('https://tile.openstreetmap.org/**', (r) => r.abort());
-  for (const path of ['/', '/projects', '/upload', '/join', '/project/jaffa']) {
+  for (const path of ['/', '/projects', '/upload', '/join', '/project/shenzhen-middle-school']) {
     await page.goto(path);
     await expect(page.locator('main h1')).toBeVisible();
     const small = await page.evaluate(() => [...document.querySelectorAll('.btn, .chip, .site-header nav a, .round.solid, .like, .dots button')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.height < 36 || r.width < 24); }).map((e) => `${e.className} ${e.textContent?.slice(0, 20)}`));

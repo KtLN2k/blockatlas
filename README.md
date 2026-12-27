@@ -1,8 +1,8 @@
 # Voxely
 
-**Build the world together.** People recreate real streets, landmarks and
-hometowns in voxel games, share screenshots and stories, and pin every project
-to its real coordinates on one shared map.
+**Build the world together.** People rebuild real streets, landmarks and
+hometowns inside Minecraft. Every build has screenshots from the game and a world
+or schematic to download, and stands at its real coordinates on one shared map.
 
 Live: https://blockatlas-k5t.pages.dev
 
@@ -24,13 +24,23 @@ npm run e2e        # browser tests, desktop and phone
 | Pages | `src/` (React, TypeScript, plain CSS) |
 | Server | `functions/api/` and `server/` (Cloudflare Pages Functions) |
 | Database | `migrations/` (Cloudflare D1) |
-| Artwork | `tools/art/` (original voxel scenes rendered with Blender) |
+| Opening builds | `src/data/projects.ts`, prepared by `tools/builds/prepare.py` |
+| Globe and small map | `tools/maps/` |
 
 Pull requests run every check and get their own preview address with a separate
 database. Merging to `main` deploys.
 
-## Artwork and names
-All artwork is original. Voxely is an independent community showcase and is not
-affiliated with Minecraft, Mojang or Microsoft. Map data © OpenStreetMap
-contributors. The coastlines in the globe and world map come from Natural Earth,
-which is in the public domain.
+## Builds and licences
+The site opened with four Minecraft builds that their builders published under
+open licences. Their files keep those licences, and `public/licences` holds the texts.
+
+| Build | By | Licence |
+| --- | --- | --- |
+| [Shenzhen Middle School](https://github.com/ethernoy/FORMS) | Zicong Su, Yizhou Pan and contributors | MIT |
+| [BUPT Xitucheng campus, Beijing](https://github.com/tanjian1998/bupt_minecraft) | MC-BUPT team | GPL-3.0 |
+| [School of Applied Arts, Sofia](https://github.com/ergeorgiev/minecraft-schematics-world-structures) | Eduard Georgiev | MIT |
+| [Li Wenzheng Library, Nanjing](https://github.com/Luciferbobo/Minecraft_SEU) | SEU Minecraft team | Apache-2.0 |
+
+NOT AN OFFICIAL MINECRAFT SERVICE. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR
+MICROSOFT. Map data © OpenStreetMap contributors. Coastlines come from Natural
+Earth, which is in the public domain.

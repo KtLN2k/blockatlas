@@ -3,24 +3,19 @@
 import { listProjects, PUBLIC } from './projects';
 import type { Env } from './http';
 import { nameKey } from './profile';
+import { seedProjects } from '../src/data/projects';
 
 export type Meta = { title: string; description: string; image?: string; status?: number; hidden?: boolean };
 type PageEnv = Env & { ASSETS: Fetcher };
 
-const EXAMPLES: Record<string, [string, string]> = {
-  kinderdijk: ['Windmills of Kinderdijk', 'Tall mills, a quiet canal and a field of golden wheat, rebuilt block by block.'],
-  prague: ['Prague Castle Hill', 'Spires, red roofs and the old town climbing up from the river.'],
-  jaffa: ['Jaffa Old Port', 'Stone houses, fishing boats and sunset over the Mediterranean.'],
-  hallstatt: ['Hallstatt Lakeside', 'A tiny village between a green mountain and a still lake.'],
-};
-export const EXAMPLE_IDS = Object.keys(EXAMPLES);
 const FIXED: Record<string, Meta> = {
-  projects: { title: 'Projects', description: 'Real places rebuilt in voxel worlds. Browse the builds, or search for a place that is still open.' },
+  projects: { title: 'Projects', description: 'Real places rebuilt in Minecraft, with screenshots from the game and a world or schematic to download.' },
   map: { title: 'World map', description: 'Every build at its real coordinates. Search a place to see if it is built or still open.' },
-  upload: { title: 'Upload', description: 'Share the real place you rebuilt: screenshots, its story and where it stands in the world.' },
+  upload: { title: 'Upload', description: 'Share a real place you rebuilt in Minecraft: screenshots, the world or schematic, and where it stands.' },
   join: { title: 'Join', description: 'Put your builder name on a real place.' },
   privacy: { title: 'Privacy', description: 'What Voxely keeps, what it does not, and your choices.' },
   terms: { title: 'Terms', description: 'The rules for using Voxely.' },
+  credits: { title: 'Credits', description: 'The builders and licences behind the Minecraft builds that opened Voxely.' },
   copyright: { title: 'Copyright', description: 'How to report work that was used without permission.' },
 };
 const missing: Meta = { title: 'Page not found', description: 'The link may be old or mistyped.', status: 404, hidden: true };
@@ -36,13 +31,15 @@ export async function metaFor(env: Env, url: URL): Promise<Meta> {
     return name ? { title: name, description: `Has anyone built ${name} yet? See it on the map, or be the first.`, hidden: true } : missing;
   }
   if (head === 'project' && id) {
-    if (EXAMPLES[id]) return { title: EXAMPLES[id][0], description: EXAMPLES[id][1] };
+    const seed = seedProjects.find((p) => p.id === id);
+    if (seed) return { title: seed.title, description: cut(`${seed.place}, ${seed.country}, built in Minecraft. ${seed.story}`), image: `/builds/${id}.jpg` };
     // Not public, or saved in the visitor's own browser: the page itself decides what to show.
     const p = env.DB && (await listProjects(env.DB, null, `${PUBLIC} AND p.id = ?2`, [id], 'p.id', 1))[0];
     return p ? { title: String(p.title), description: cut(`${p.place}, ${p.country}, by ${p.builder}. ${p.story}`), image: p.images[0] } : { ...missing, title: 'Project' };
   }
   if (head === 'builder' && id) {
-    if (id === 'Voxely') return { title: 'Voxely', description: 'Example builds that show how the atlas works.' };
+    const people = seedProjects.find((p) => p.builder === id)?.credit?.people;
+    if (people) return { title: id, description: `Minecraft builds by ${people}.` };
     const b = await env.DB?.prepare("SELECT name, bio FROM users WHERE name_key = ? AND status = 'active'").bind(nameKey(id).slice(0, 60)).first<{ name: string; bio: string }>();
     return b ? { title: b.name, description: cut(b.bio || `Places built by ${b.name}.`) } : { ...missing, title: 'Builder' };
   }

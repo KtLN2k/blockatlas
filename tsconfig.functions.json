@@ -5,5 +5,5 @@
     "types": ["@cloudflare/workers-types"], "strict": true, "noEmit": true, "skipLibCheck": true,
     "noUnusedLocals": true, "noUnusedParameters": true, "isolatedModules": true
   },
-  "include": ["functions", "server"]
+  "include": ["functions", "server", "src/data/projects.ts", "src/lib/worldfile.ts"]
 }

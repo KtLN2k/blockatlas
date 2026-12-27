@@ -16,14 +16,14 @@ export function ProjectCard({ p }: { p: Project }) {
       <div className="card-art">
         <a {...to} aria-label={`Open ${p.title}`}><ProjectImage p={p} sizes="(max-width: 700px) 92vw, 360px" /></a>
         <span className="tag">{p.tag}</span>
-        {p.demo ? <span className="tag end">Example</span> : p.mine && <span className="tag end mine">Yours</span>}
+        {p.credit ? <span className="tag end">Open licence</span> : p.mine && <span className="tag end mine">Yours</span>}
       </div>
       <div className="card-body">
         <h3><a {...to}>{p.title}</a></h3>
         <p>{p.story}</p>
         <footer>
           <span className="where"><Icon name="pin" size={15} />{p.place}, {p.country}</span>
-          {p.world && <span className="has-world" title="World file to download"><Icon name="download" size={16} /><span className="sr-only">World file to download</span></span>}
+          {p.world?.url && <a className="has-world" href={p.world.url} download title={`Download for ${p.game}`} aria-label={`Download ${p.title} for ${p.game}`}><Icon name="download" size={18} /></a>}
           <LikeButton p={p} />
         </footer>
       </div>
