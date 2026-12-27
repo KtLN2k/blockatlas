@@ -266,3 +266,12 @@ test('nothing in the guide pictures is cut off on phones', async ({ page }) => {
     expect(cut, `${path} at ${width}`).toEqual([]);
   }
 });
+
+test('on the first screen of a phone the search field is in sight, with nothing over it', async ({ page }) => {
+  await closed(page);
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('/upload');
+  const field = page.getByLabel('Name of the real place');
+  await expect(field).toBeInViewport({ ratio: 1 });
+  expect(await field.evaluate((e) => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.bottom - 3) === e; })).toBe(true);
+});
