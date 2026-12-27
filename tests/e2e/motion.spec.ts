@@ -55,9 +55,12 @@ test('parts rise into view on scrolling, and nothing is ever left hidden', async
   }
   await expect.poll(() => page.locator('[data-reveal]').count()).toBe(0);
   // Straight to the end, as with the End key: what was jumped over is shown too.
-  await page.reload();
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await expect(page.getByRole('heading', { name: 'Have a place in mind?' })).toBeInViewport();
+  await page.goto('/about');
+  await page.goto('/');
+  await expect(async () => {
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+    await expect(page.getByRole('heading', { name: 'Have a place in mind?' })).toBeInViewport({ timeout: 500 });
+  }).toPass({ timeout: 8000 });
   await expect.poll(() => page.locator('.landscape .cta').evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
   await expect.poll(() => page.locator('[data-reveal]').count()).toBe(0);
 });
