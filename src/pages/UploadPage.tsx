@@ -177,7 +177,7 @@ export default function UploadPage({ edit, claim, onPublished }: { edit: string 
     const problem = missing(step);
     if (problem) {
       setError(problem);
-      return document.querySelector<HTMLElement>('.wizard .search-box input, .wizard .zone input, .wizard [name=title], .wizard [name=own]')?.focus();
+      return document.querySelector<HTMLElement>('.wizard .search-box input, .wizard .row input, .wizard .zone input, .wizard [name=title], .wizard [name=own]')?.focus();
     }
     if (step < 4) return go(step + 1);
     if (furthest < 4) return go(furthest);

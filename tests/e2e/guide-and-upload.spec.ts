@@ -168,9 +168,8 @@ test('a place can be chosen with a tap on the map or by its coordinates', async 
   await map.click({ position: { x: box.width * 0.5, y: box.height * 0.5 - 20 } });
   await expect(page.getByText('nobody has built it here')).toHaveCount(0);
   await use.click();
-  await expect(page.getByRole('group', { name: /^Chosen place: Somewhere/ })).toBeVisible();
-  // The map can guess wrong, for example the district instead of the tower in it.
-  await page.getByRole('button', { name: 'Is it called something else?' }).click();
+  // The map can guess wrong, for example the lift instead of the tower around it.
+  await expect(page.getByLabel('Name of the place')).toHaveValue('Somewhere');
   await expect(page.getByLabel('Name of the place')).toBeFocused();
   await page.getByLabel('Name of the place').fill('Little tower');
   await expect(page.getByLabel('Country')).toHaveValue('Fiji');
@@ -184,6 +183,8 @@ test('a place can be chosen with a tap on the map or by its coordinates', async 
   await expect(use).toBeDisabled();
   await page.getByLabel('Latitude').fill('50,0874');
   await use.click();
+  await expect(page.getByText('This is what the map says.')).toBeVisible();
+  await page.getByRole('button', { name: 'Use this place' }).click();
   await expect(page.getByRole('group', { name: 'Chosen place: Somewhere, Czechia' })).toBeVisible();
   await expect(page.locator('.wizard .map-frame figcaption')).toContainText('50.0874, 14.4');
   // A private place shows only its area, also in the preview of the map.
@@ -274,4 +275,20 @@ test('on the first screen of a phone the search field is in sight, with nothing 
   const field = page.getByLabel('Name of the real place');
   await expect(field).toBeInViewport({ ratio: 1 });
   expect(await field.evaluate((e) => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.bottom - 3) === e; })).toBe(true);
+});
+
+test('a school found by a pin stays pinned to its area, also under another name', async ({ page }) => {
+  await closed(page);
+  await page.route('**/api/geocode?at=**', (r) => r.fulfill({ json: { results: [{ name: 'Hill School', displayName: 'Hill School, Haifa, Israel', lat: 32.81234, lng: 34.98765, country: 'Israel', type: 'school', osm: 'way/9' }] } }));
+  await page.goto('/upload');
+  await page.getByRole('button', { name: 'Type coordinates' }).click();
+  await page.getByLabel('Latitude').fill('32.81234');
+  await page.getByLabel('Longitude').fill('34.98765');
+  await page.getByRole('button', { name: 'Use this spot' }).click();
+  await page.getByLabel('Name of the place').fill('My old school');
+  await page.getByLabel('Name of the place').press('Enter');
+  const box = page.getByRole('checkbox', { name: /private home or a school/ });
+  await expect(box).toBeChecked();
+  await expect(box).toBeDisabled();
+  await expect(page.locator('.wizard figcaption')).toContainText('32.81, 34.99');
 });

@@ -16,7 +16,7 @@ export default function PlacePicker({ place, area, projects, invalid, onPick, on
   const [typed, setTyped] = useState({ lat: '', lng: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [self, setSelf] = useState<{ lat: number; lng: number; name: string; country: string } | null>(null);
+  const [self, setSelf] = useState<{ lat: number; lng: number; name: string; country: string; guess?: PlaceResult } | null>(null);
 
   // The search box is gone once a place is chosen, so the focus moves to the result, and back again.
   const chosen = useRef<HTMLDivElement>(null);
@@ -28,16 +28,23 @@ export default function PlacePicker({ place, area, projects, invalid, onPick, on
     if (place) chosen.current?.focus({ preventScroll: true }); else box.current?.querySelector('input')?.focus();
   }, [place]);
 
-  // The name at a pin is the map's guess, so the builder can put it right.
-  const [guessed, setGuessed] = useState(false);
   const use = async (lat: number, lng: number) => {
     setBusy(true); setError('');
     const out = await placeAt(lat, lng);
     setBusy(false);
-    // The name comes from the map, the spot stays where the pin is.
-    if ('places' in out && out.places[0]) { setGuessed(true); return onPick({ ...out.places[0], lat, lng, bbox: undefined }); }
-    setError('places' in out ? 'The map has no name for this spot.' : 'We could not ask the map for a name.');
-    setSelf({ lat, lng, name: '', country: '' });
+    // The map may name the lift or the radio mast at this spot instead of the tower, so its answer is only a suggestion.
+    const guess = 'places' in out ? out.places[0] : undefined;
+    if (!guess) setError('places' in out ? 'The map has no name for this spot.' : 'We could not ask the map for a name.');
+    setSelf({ lat, lng, name: guess?.name ?? '', country: guess?.country ?? '', guess });
+  };
+  const named = () => {
+    if (!self) return;
+    const { lat, lng, guess } = self;
+    const [name, country] = [self.name.trim(), self.country.trim()];
+    // The spot stays where the pin is. Under another name it is no longer the thing the map knows,
+    // but what kind of place it is still counts: a school stays a school.
+    if (guess && name === guess.name && country === guess.country) onPick({ ...guess, lat, lng, bbox: undefined });
+    else onPick({ name, displayName: `${name}, ${country}`, lat, lng, country, type: guess?.type });
   };
 
   if (place) {
@@ -46,8 +53,7 @@ export default function PlacePicker({ place, area, projects, invalid, onPick, on
     const built = lookAround(place, projects).exact.length;
     return (
       <>
-        <div className="chosen" tabIndex={-1} ref={chosen} role="group" aria-label={`Chosen place: ${place.displayName}`}><Icon name="pin" size={22} /><div><strong>{place.name}</strong><span>{place.displayName}</span></div><button type="button" className="btn light small" onClick={() => { onPick(null); setGuessed(false); setWay('name'); setPin(null); setSelf(null); s.type(''); }}>Change</button></div>
-        {guessed && <div className="ways"><button type="button" className="text-link" onClick={() => { setSelf({ lat: place.lat, lng: place.lng, name: '', country: place.country ?? '' }); setGuessed(false); setError(''); onPick(null); }}>Is it called something else?</button></div>}
+        <div className="chosen" tabIndex={-1} ref={chosen} role="group" aria-label={`Chosen place: ${place.displayName}`}><Icon name="pin" size={22} /><div><strong>{place.name}</strong><span>{place.displayName}</span></div><button type="button" className="btn light small" onClick={() => { onPick(null); setWay('name'); setPin(null); setSelf(null); s.type(''); }}>Change</button></div>
         <LazyMap key={`${at.lat},${at.lng}`} projects={[]} focus={{ ...at, zoom: isArea(at.lat, at.lng) ? 13 : 15 }} open={[{ ...place, ...at }]} height={220} quiet />
         {built > 0 && <p className="soft">Somebody has built this place already. Yours is welcome too: a place can have more than one build.</p>}
         <label className="check"><input type="checkbox" checked={area || forced} disabled={forced} onChange={(e) => onArea(e.target.checked)} /><span><b>This is a private home or a school.</b> {forced ? 'The map says so, so we show only the area, about a kilometre wide.' : 'Then we show only the area, about a kilometre wide. Exact homes and schools are not allowed.'}</span></label>
@@ -56,9 +62,9 @@ export default function PlacePicker({ place, area, projects, invalid, onPick, on
   }
   if (self) return (
     <>
-      <p className="soft">{error} What is this place called?</p>
-      <div className="row"><label>Name of the place<input value={self.name} maxLength={80} onChange={(e) => setSelf({ ...self, name: e.target.value })} autoFocus /></label><label>Country<input value={self.country} maxLength={60} onChange={(e) => setSelf({ ...self, country: e.target.value })} /></label></div>
-      <div className="actions"><button type="button" className="btn dark small" disabled={!self.name.trim() || !self.country.trim()} onClick={() => onPick({ name: self.name.trim(), displayName: `${self.name.trim()}, ${self.country.trim()}`, lat: self.lat, lng: self.lng, country: self.country.trim() })}>Use this place</button><button type="button" className="btn light small" onClick={() => setSelf(null)}>Go back</button></div>
+      <p className="soft">{error} <b>What is this place called?</b>{self.guess && ' This is what the map says. Change it if your place has another name.'}</p>
+      <div className="row"><label>Name of the place<input value={self.name} maxLength={80} onChange={(e) => setSelf({ ...self, name: e.target.value })} autoFocus onFocus={(e) => e.target.select()} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (self.name.trim() && self.country.trim()) named(); } }} /></label><label>Country<input value={self.country} maxLength={60} onChange={(e) => setSelf({ ...self, country: e.target.value })} /></label></div>
+      <div className="actions"><button type="button" className="btn dark small" disabled={!self.name.trim() || !self.country.trim()} onClick={named}>Use this place</button><button type="button" className="btn light small" onClick={() => setSelf(null)}>Go back</button></div>
     </>
   );
   const [lat, lng] = [typed.lat, typed.lng].map((x) => (x.trim() ? Number(x.replace(',', '.')) : NaN));
