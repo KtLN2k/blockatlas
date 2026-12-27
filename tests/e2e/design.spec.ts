@@ -104,3 +104,8 @@ test('the site says what it is, and leads to places nobody has built', async ({ 
   await page.getByLabel('Filter projects').fill('atlantis');
   await expect(page.getByRole('link', { name: 'Find an open place' })).toBeVisible();
 });
+
+test('while sign-in is closed, the rules say so instead of promising it', async ({ page }) => {
+  await page.route('**/api/me', (r) => r.fulfill({ json: { user: null, signIn: false, uploads: true, maxWorldMb: 20 } }));
+  for (const path of ['/rules', '/about']) { await page.goto(path); await expect(page.getByText('Sign-in opens soon.'), path).toBeVisible(); }
+});

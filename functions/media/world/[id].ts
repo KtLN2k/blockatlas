@@ -1,11 +1,11 @@
 import { getFile } from '../../../server/files';
-import type { Env } from '../../../server/http';
+import { noteError, type Env } from '../../../server/http';
 import { isModerator } from '../../../server/projects';
 import { clientIp, useLimit } from '../../../server/ratelimit';
 import { currentUser } from '../../../server/session';
 
 /** A world file, always sent as a download and never opened as a page. */
-export const onRequestGet: PagesFunction<Env> = async ({ request, env, params }) => {
+export const onRequestGet: PagesFunction<Env> = async ({ request, env, params, waitUntil }) => {
   const id = String(params.id);
   const say = (text: string, status: number) => new Response(text, { status, headers: { 'cache-control': 'no-store', 'content-type': 'text/plain; charset=utf-8' } });
   if (!env.DB || !/^[0-9a-f-]{36}$/.test(id)) return say('Not found', 404);
@@ -18,7 +18,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   }
   const body = await getFile(env, `world/${id}`);
   if (!body) return say('Not found', 404);
-  await env.DB.prepare('UPDATE worlds SET downloads = downloads + 1 WHERE id = ?').bind(id).run();
+  // Counting must never stand between a visitor and the file.
+  waitUntil(env.DB.prepare('UPDATE worlds SET downloads = downloads + 1 WHERE id = ?').bind(id).run().catch((err) => noteError(env.DB, request, err)));
   return new Response(body, { headers: {
     'content-type': 'application/octet-stream', 'content-disposition': `attachment; filename="${row.name}"`, 'x-content-type-options': 'nosniff',
     'content-security-policy': "default-src 'none'; sandbox", 'cross-origin-resource-policy': 'same-origin', 'cache-control': 'private, no-store',
