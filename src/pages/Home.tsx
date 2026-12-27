@@ -2,6 +2,7 @@ import { seedProjects, type Project } from '../data/projects';
 import Carousel from '../components/Carousel';
 import { artUrl, Eyebrow, FAN, Icon, Seen, Shot } from '../components/ui';
 import { BRAND } from '../lib/brand';
+import { onWorld } from '../lib/geo';
 import { Soon, useMe } from '../lib/me';
 import { lean, straighten } from '../lib/motion';
 import { link } from '../lib/router';
@@ -16,9 +17,6 @@ const STEPS = [
 
 const TAGLINE = BRAND.tagline.split(' ');
 const [BEIJING, CAMPUS] = seedProjects;
-/** Where a point stands on src/art/world.svg, in percent. Same bounds as tools/maps/draw.mjs. */
-const north = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
-const onMap = (p: Project) => ({ left: `${(p.lng + 180) / 3.6}%`, top: `${(100 * (north(76) - north(p.lat))) / (north(76) - north(-56))}%` });
 
 export default function Home({ projects }: { projects: Project[] }) {
   const { open } = useMe();
@@ -37,7 +35,10 @@ export default function Home({ projects }: { projects: Project[] }) {
             <p className="sub">{TAGLINE.slice(0, -1).join(' ')} <em>{TAGLINE.at(-1)}.</em></p>
             <p className="lede">The open map of real places built in Minecraft. See who built a place, or that it is still open.</p>
             {/* One quiet way in. The search itself, its examples and the filters live on the projects page. */}
-            <a className="way-in" {...link('projects?find=1')}><Icon name="search" size={20} /> Find a real place… <i aria-hidden="true"><Icon name="arrow" size={17} /></i></a>
+            <div className="ways-in">
+              <a className="way-in" {...link('projects?find=1')}><Icon name="search" size={20} /> Find a real place… <i aria-hidden="true"><Icon name="arrow" size={17} /></i></a>
+              <a className="first-time" {...link('guide')}>How it works</a>
+            </div>
             <p className="stats">{projects.length} builds in {countries} countries so far <span aria-hidden="true">·</span> {open ? 'Open for uploads' : 'Uploads open soon'}</p>
             <p className="fan">{FAN}</p>
           </div>
@@ -73,7 +74,7 @@ export default function Home({ projects }: { projects: Project[] }) {
           <Eyebrow>For builders</Eyebrow>
           <h2>Building with <em>Purpose.</em></h2>
           <p>Any builder, any real place, any scale. <b>{BRAND.name}</b> will give your build a home: its place on the map, its story, and your name on it.{!open && ' Uploads open soon.'}</p>
-          {open ? <a className="text-link" {...link('join')}>Become a builder <Icon name="arrow" size={16} /></a> : <a className="text-link" {...link('rules')}>See how uploading will work <Icon name="arrow" size={16} /></a>}
+          {open ? <a className="text-link" {...link('join')}>Become a builder <Icon name="arrow" size={16} /></a> : <a className="text-link" {...link('guide?for=builders')}>See how uploading will work <Icon name="arrow" size={16} /></a>}
         </div>
         <ul className="kinds">{KINDS.map(([label, icon, tag]) => <li key={label}><a {...link(`projects?kind=${tag}`)}><i><Icon name={icon} size={18} /></i>{label} <small>{projects.filter((p) => p.tag === tag).length}</small></a></li>)}</ul>
       </section>
@@ -84,7 +85,7 @@ export default function Home({ projects }: { projects: Project[] }) {
             <Eyebrow>How it works</Eyebrow>
             <h2>From real place to <em>shared world.</em></h2>
             <p className="lede">{BRAND.slogan}</p>
-            <a className="text-link" {...link('about')}>What {BRAND.name} is <Icon name="arrow" size={16} /></a>
+            <a className="text-link" {...link('guide')}>See it step by step <Icon name="arrow" size={16} /></a>
           </div>
           <div className="orbit" aria-hidden="true">
             <span className="ring r1" /><span className="ring r2" />
@@ -92,7 +93,7 @@ export default function Home({ projects }: { projects: Project[] }) {
             {(['search', 'pin', 'upload', 'download'] as const).map((n, i) => <i key={n} className={`o${i}`}><Icon name={n} size={22} /></i>)}
           </div>
           <a className="map-card" {...link('map')}>
-            <span className="flat" aria-hidden="true"><img src={artUrl('world.svg')} alt="" loading="lazy" />{projects.map((p) => <i key={p.id} style={onMap(p)} />)}</span>
+            <span className="flat" aria-hidden="true"><img src={artUrl('world.svg')} alt="" loading="lazy" />{projects.map((p) => <i key={p.id} style={onWorld(p)} />)}</span>
             <span className="play"><Icon name="map" size={24} /></span>
             <span className="cap"><b>Open the world map</b><span>{projects.length} builds so far</span></span>
           </a>

@@ -19,7 +19,7 @@ export function setStill(next: boolean) {
 export const useStill = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => still);
 
 // Only solid cards move. Text never fades: it is there in full from the first moment.
-const PARTS = '.purpose-card, .steps li, .cards > .card:not(.ghost), .map-card';
+const PARTS = '.scene, .purpose-card, .steps li, .cards > .card:not(.ghost), .map-card';
 const seenPages = new Set<string>();
 
 /**

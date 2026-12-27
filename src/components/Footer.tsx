@@ -23,7 +23,7 @@ export default function Footer() {
         <div className="wrap">
           <Wordmark />
           <p><strong>{DISCLAIMER}</strong><br />{INDEPENDENT} Builds, screenshots, worlds and schematics belong to their builders. We use the name Minecraft only to say what a build was made in. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>.</p>
-          <nav aria-label="Footer"><a {...link('about')}>About</a><a {...link('projects')}>Projects</a><a {...link('map')}>Map</a><a {...link('terms')}>Terms</a><a {...link('privacy')}>Privacy</a><a {...link('copyright')}>Copyright</a><a {...link('credits')}>Credits</a><a {...link('contact')}>Contact</a></nav>
+          <nav aria-label="Footer"><a {...link('guide')}>How it works</a><a {...link('about')}>About</a><a {...link('projects')}>Projects</a><a {...link('map')}>Map</a><a {...link('terms')}>Terms</a><a {...link('privacy')}>Privacy</a><a {...link('copyright')}>Copyright</a><a {...link('credits')}>Credits</a><a {...link('contact')}>Contact</a></nav>
         </div>
       </div>
     </footer>

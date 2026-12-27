@@ -20,6 +20,7 @@ const fixed = (open: boolean): Record<string, Meta> => ({
   credits: { title: 'Credits', description: `The builders and licences behind the Minecraft builds that opened ${BRAND.name}.` },
   copyright: { title: 'Copyright', description: 'How to report work that was used without permission.' },
   review: { title: 'Review', description: '', hidden: true },
+  guide: { title: 'How it works', description: 'From a real place to the map, step by step: find it, see if it is built, build it in your own Minecraft, and share it.' },
   rules: { title: 'Upload rules', description: 'What you can upload, how it is checked, and when builders may publish at once.' },
   contact: { title: 'Contact', description: `Write to the people behind ${BRAND.name}.` },
 });

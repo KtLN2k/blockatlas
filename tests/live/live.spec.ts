@@ -6,7 +6,7 @@ test('every page opens without an error, with a real map', async ({ page }) => {
   const problems: string[] = [];
   page.on('pageerror', (e) => problems.push(e.message));
   page.on('response', (r) => { if (r.status() >= 500) problems.push(`${r.status()} ${r.url()}`); });
-  for (const path of ['/', '/projects', '/map', '/upload', '/join', '/project/shenzhen-middle-school', '/builder/FORMS%20team', '/privacy', '/terms', '/copyright', '/credits', '/about', '/contact', '/rules']) {
+  for (const path of ['/', '/projects', '/map', '/upload', '/join', '/project/shenzhen-middle-school', '/builder/FORMS%20team', '/privacy', '/terms', '/copyright', '/credits', '/about', '/guide', '/guide?for=builders', '/contact', '/rules']) {
     const res = await page.goto(path);
     expect(res!.status(), path).toBe(200);
     await expect(page.locator('main h1'), path).toBeVisible();
@@ -70,7 +70,7 @@ test('the world map shows the Americas and says how early this is', async ({ pag
 
 test('while accounts are closed, no page promises them', async ({ page, request }) => {
   test.skip((await (await request.get('/api/me')).json()).signIn, 'accounts are open');
-  for (const path of ['/', '/upload', '/join', '/project/sofia-applied-arts', '/about']) {
+  for (const path of ['/', '/upload', '/guide', '/guide?for=builders', '/join', '/project/sofia-applied-arts', '/about']) {
     await page.goto(path);
     await expect(page.locator('main h1')).toBeVisible();
     for (const words of ['Upload a build', 'Upload your place', 'Become a builder', 'Create my profile']) await expect(page.getByText(words), `${path}: ${words}`).toHaveCount(0);
@@ -118,7 +118,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
 test('the main pages, photographed in both settings', async ({ page }, info) => {
   test.setTimeout(120_000);
-  for (const colorScheme of ['light', 'dark'] as const) for (const [name, path] of [['search', '/projects?find=1'], ['map', '/map'], ['project', '/project/sofia-applied-arts'], ['open-place', '/place?name=Central+Park&full=Central+Park,+New+York&lat=40.7829&lng=-73.9654'], ['upload', '/upload'], ['join', '/join'], ['rules', '/rules']] as const) {
+  for (const colorScheme of ['light', 'dark'] as const) for (const [name, path] of [['search', '/projects?find=1'], ['map', '/map'], ['project', '/project/sofia-applied-arts'], ['open-place', '/place?name=Central+Park&full=Central+Park,+New+York&lat=40.7829&lng=-73.9654'], ['guide', '/guide'], ['guide-build', '/guide?for=builders'], ['upload', '/upload'], ['join', '/join'], ['rules', '/rules']] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.goto(path);
     await expect(page.locator('main h1')).toBeVisible();

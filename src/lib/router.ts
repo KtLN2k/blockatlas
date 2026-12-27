@@ -4,6 +4,7 @@ import { placeFromQuery, type PlaceResult } from './geo';
 export type Route =
   | { page: 'home' | 'map' | 'join' | 'privacy' | 'terms' | 'copyright' | 'credits' | 'about' | 'rules' | 'review' | 'missing' }
   | { page: 'projects'; kind: string | null; find: boolean }
+  | { page: 'guide'; builders: boolean }
   | { page: 'contact'; about: string | null }
   | { page: 'upload'; edit: string | null }
   | { page: 'project'; id: string }
@@ -22,6 +23,7 @@ export function parse(pathname: string, search = ''): Route {
     if (head === '') return { page: 'home' };
     if (head === 'map' || head === 'join' || head === 'privacy' || head === 'terms' || head === 'copyright' || head === 'credits' || head === 'about' || head === 'rules' || head === 'review') return { page: head };
     if (head === 'projects') { const q = new URLSearchParams(search); return { page: 'projects', kind: q.get('kind'), find: q.has('find') }; }
+    if (head === 'guide') return { page: 'guide', builders: new URLSearchParams(search).get('for') === 'builders' };
     if (head === 'contact') return { page: 'contact', about: new URLSearchParams(search).get('about') };
     if (head === 'upload') return { page: 'upload', edit: new URLSearchParams(search).get('edit') };
     if (head === 'place') {

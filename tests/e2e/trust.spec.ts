@@ -4,6 +4,7 @@ import { request as raw } from 'node:http';
 import { expect, test, type APIRequestContext, type APIResponse, type BrowserContext } from '@playwright/test';
 import { zip } from '../unit/zip';
 import { signInAs, sql } from './people';
+import { next } from './wizard';
 
 test.beforeEach(async ({ page }) => { await page.route('https://tile.openstreetmap.org/**', (r) => r.abort()); });
 const photo = readFileSync('tests/unit/shot.jpg');
@@ -70,14 +71,19 @@ test('a place that needs changes can be changed and sent again', async ({ page, 
   await page.goto('/join');
   await page.getByRole('link', { name: /^Change Fix me/ }).click();
   await expect(page.getByText('Please add a picture from the street.')).toBeVisible();
-  await expect(page.getByLabel('Project title')).toHaveValue(before.title);
+  await next(page);
   await page.getByRole('button', { name: 'Remove screenshot 1' }).click();
-  await page.setInputFiles('input[accept*="image"]', 'public/builds/beijing-1-1600.webp');
+  await page.getByLabel('Add screenshots from Minecraft').setInputFiles('public/builds/beijing-1-1600.webp');
   await expect(page.getByAltText('Screenshot 2')).toBeVisible();
+  await next(page);
+  await expect(page.locator('.chosen')).toContainText('park.zip');
+  await next(page);
+  await expect(page.getByLabel('Name of your build')).toHaveValue(before.title);
   await page.getByLabel('Story').fill('After');
+  await next(page);
   await page.getByRole('checkbox', { name: /my own Minecraft build/ }).check();
   await page.screenshot({ path: info.outputPath('edit.png'), fullPage: true });
-  await page.getByRole('button', { name: 'Send for review' }).click();
+  await page.getByRole('button', { name: 'Send it again' }).click();
   await expect(page.getByRole('heading', { name: 'Your place is in review.' })).toBeVisible();
 
   const after = (await me.get(`/api/projects/${id}`)).project;

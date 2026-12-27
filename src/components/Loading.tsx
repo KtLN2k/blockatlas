@@ -7,6 +7,7 @@ const PAGES: Record<string, [string, string, string]> = {
   join: ['Join', 'Put your name on a place.', 'Getting the page ready.'],
   review: ['Review', 'Waiting for you.', 'Getting the review desk ready.'],
   builder: ['Builder', 'A builder’s places', 'Getting the profile ready.'],
+  guide: ['Guide', 'How it works.', 'Getting the guide ready.'],
   contact: ['Contact', 'Write to us.', 'Getting the page ready.'],
 };
 

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { gzipSync } from 'node:zlib';
 import { cleanJpeg, readLimited, safeFileName } from '../../server/files';
-import { worldProblem } from '../../src/lib/worldfile';
+import { editionOf, worldProblem } from '../../src/lib/worldfile';
 import { zip } from './zip';
 
 const photo = new Uint8Array(readFileSync('tests/unit/with-gps.jpg'));
@@ -56,4 +56,12 @@ it('a body larger than allowed is cut off, even when it lies about its size', as
   const body = () => new Request('https://x.test', { method: 'POST', body: new Uint8Array(2000) });
   expect(await readLimited(body(), 1000)).toBeNull();
   expect((await readLimited(body(), 2000))!.length).toBe(2000);
+});
+
+describe('the edition is read from the file', () => {
+  it('knows Java and Bedrock worlds and schematics, and does not guess', () => {
+    expect(editionOf('a.zip', zip(['w/level.dat', 'w/region/r.0.0.mca']))).toBe('Minecraft Java');
+    expect(editionOf('a.mcworld', zip(['level.dat', 'db/CURRENT']))).toBe('Minecraft Bedrock');
+    expect(editionOf('a.zip', zip(['photo.png']))).toBeNull();
+  });
 });

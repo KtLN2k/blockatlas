@@ -3,10 +3,9 @@ import { DISCLAIMER, Eyebrow, INDEPENDENT } from '../components/ui';
 import { seedProjects } from '../data/projects';
 import { BRAND } from '../lib/brand';
 import { Soon, useMe } from '../lib/me';
+import { TRUSTED_AFTER } from '../lib/rules';
 import { link } from '../lib/router';
 
-/** Same number as TRUST.approved on the server; a test compares them. */
-export const TRUSTED_AFTER = 3;
 const Contact = () => <a {...link('contact')}>our contact page</a>;
 const Page = ({ title, undated, children }: { title: string; undated?: boolean; children: ReactNode }) => (
   <article className="wrap page"><Eyebrow>{BRAND.name}</Eyebrow><h1>{title}</h1><div className="prose">{!undated && <p>Last changed 27 December 2026.</p>}{children}</div></article>
@@ -39,7 +38,7 @@ const Privacy = () => (
       <li>Backups: 30 days</li>
     </ul>
     <h2>Cookies and browser storage</h2>
-    <p>Looking around sets no cookie. Your browser remembers drafts you save, whether you paused the motion, and whether accounts were open last time. That stays on your device.</p>
+    <p>Looking around sets no cookie. Your browser remembers the draft you are working on, with its pictures and file, whether you paused the motion, and whether accounts were open last time. That stays on your device.</p>
     <p><Soon /> One cookie keeps you signed in, for up to 30 days. A second one lasts ten minutes while you sign in.</p>
     <h2>Limits against abuse</h2>
     <p>To stop floods of requests we count them with a scrambled form of your internet address. The key that scrambles it changes every day, and the counts are cleared after about a day. We never store the address itself.</p>
@@ -49,7 +48,7 @@ const Privacy = () => (
     <ul>
       <li><b>Cloudflare</b> runs our servers and stores the data.</li>
       <li><b>Google</b> <Soon /> handles sign-in, if you choose it.</li>
-      <li><b>OpenStreetMap</b> serves the map pictures directly to your browser, so it sees your internet address on pages with a map. Place searches, and the check that an upload or claim stands in the right spot, go through our server, without your address or name.</li>
+      <li><b>OpenStreetMap</b> serves the map pictures directly to your browser, so it sees your internet address on pages with a map. Place searches, a pin you put on the map while uploading, and the check that an upload or claim stands in the right spot, go through our server, without your address or name.</li>
       <li><b>VirusTotal</b> <Soon /> may be asked by a reviewer whether an uploaded file is known to be harmful. Only the file’s fingerprint is looked up, never the file or your name.</li>
     </ul>
     <h2>Your choices</h2>
